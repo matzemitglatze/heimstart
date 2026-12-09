@@ -1,7 +1,7 @@
 /*
  * Chat-Leiste im Dashboard (in der Mitte, über den Apps aus apps.js): ein Fenster in das
  * Talk-Einzelgespräch des Nutzers mit dem Assistenten. Konto und Name des Assistenten stehen in
- * der App-Einstellung (assistent_konto, assistent_name; Vorgabe "hal"/"HAL"), die Texte folgen der
+ * der App-Einstellung (assistent_konto, assistent_name; Vorgabe "assistent"/"Assistent"), die Texte folgen der
  * Sprache des Kontos (de, en, es, fr; siehe ladeAssistent und TEXTE unten).
  *
  * Die Leiste schickt die Nachricht über die Talk-API in dieses Gespräch; der Assistent antwortet
@@ -15,8 +15,7 @@
 (function () {
 	'use strict';
 
-	// Konto und Name des Assistenten (Initial State aus BeforeTemplateRenderedListener.php): in der
-	// Familien-Cloud hal/HAL, in den Mandanten assistent/<Name> (seit 9.12.2026)
+	// Konto und Name des Assistenten (Initial State aus BeforeTemplateRenderedListener.php)
 	function ladeAssistent() {
 		try {
 			if (window.OCP && OCP.InitialState) { return OCP.InitialState.loadState('heimstart', 'assistent'); }
@@ -28,8 +27,8 @@
 		return {};
 	}
 	var ASSISTENT = ladeAssistent();
-	var HAL_KONTO = ASSISTENT.konto || 'hal';
-	var NAME = ASSISTENT.name || 'HAL';
+	var ASSISTENT_KONTO = ASSISTENT.konto || 'assistent';
+	var NAME = ASSISTENT.name || 'Assistent';
 
 	// Texte in der Sprache des Kontos (Nextcloud setzt <html lang>); {n} = Name des Assistenten
 	var TEXTE = {
@@ -56,7 +55,7 @@
 	};
 	// Ist der Name nur die Rolle (Vorgabe der Mandanten: Assistent, Assistant, Asistente), braucht der Satz
 	// einen Artikel: „Was kann der Assistent für dich tun?“ statt „Was kann Assistent …“ (Hinweis von
-	// Matthias, 9.12.2026). Ein echter Name wie „HAL“ bleibt in den Sätzen oben.
+	// Matthias, 9.12.2026). Ein echter Name (z. B. „Max“) bleibt in den Sätzen oben.
 	var TEXTE_ROLLE = {
 		de: { frage: 'Was kann der Assistent für dich tun?', schreib: 'Schreib dem Assistenten …',
 			nachrichtAn: 'Nachricht an den Assistenten', denkt: 'Der Assistent denkt nach …',
@@ -88,13 +87,13 @@
 	var MAX_WARTEN_MS = 10 * 60 * 1000;
 
 	var box = null, frage = null, verlauf = null, eingabe = null, senden = null;
-	var raum = null;                // Talk-Token des Gesprächs mit HAL
+	var raum = null;                // Talk-Token des Gesprächs mit dem Assistenten
 	var ich = null;                 // eigene Nutzer-ID
 	var letzteId = 0;               // höchste angezeigte Nachrichten-ID
 	var gezeigt = {};               // id -> true
 	var geladen = null;             // Promise: alter Verlauf geholt
 	var lauscht = false;            // läuft die Abfrage-Schleife?
-	var wartetAufHal = null;        // Platzhalter "denkt nach", solange HAL antwortet
+	var wartetAufAssistent = null;        // Platzhalter "denkt nach", solange der Assistent antwortet
 	var gesendetUm = 0;
 
 	// ---------- Hilfen ----------
@@ -205,8 +204,8 @@
 		if (rolle === 'ki') { blase.innerHTML = markdown(text); } else { blase.textContent = text; }
 		zeile.appendChild(blase);
 		// Neue Zeilen immer vor dem "denkt nach"-Platzhalter, damit er unten bleibt
-		if (wartetAufHal && wartetAufHal.isConnected && rolle === 'ich') {
-			verlauf.insertBefore(zeile, wartetAufHal);
+		if (wartetAufAssistent && wartetAufAssistent.isConnected && rolle === 'ich') {
+			verlauf.insertBefore(zeile, wartetAufAssistent);
 		} else {
 			verlauf.appendChild(zeile);
 		}
@@ -229,7 +228,7 @@
 	}
 
 	function fertigGewartet() {
-		if (wartetAufHal) { wartetAufHal.remove(); wartetAufHal = null; }
+		if (wartetAufAssistent) { wartetAufAssistent.remove(); wartetAufAssistent = null; }
 		setzeBeschaeftigt(false);
 	}
 
@@ -251,20 +250,20 @@
 		if (m.systemMessage || m.messageType === 'system' || m.messageType === 'command') { return false; }
 		var text = klartext(m);
 		if (!text.trim()) { return false; }
-		var vonHal = m.actorType === 'bots' || (m.actorType === 'users' && m.actorId === HAL_KONTO);
+		var vonAssistent = m.actorType === 'bots' || (m.actorType === 'users' && m.actorId === ASSISTENT_KONTO);
 		var vonMir = m.actorType === 'users' && m.actorId === ich;
-		if (!vonHal && !vonMir) { return false; }
-		if (vonHal && wartetAufHal) { wartetAufHal.remove(); wartetAufHal = null; }
-		nachricht(vonHal ? 'ki' : 'ich', text);
-		if (vonHal) { setzeBeschaeftigt(false); }
-		return vonHal;
+		if (!vonAssistent && !vonMir) { return false; }
+		if (vonAssistent && wartetAufAssistent) { wartetAufAssistent.remove(); wartetAufAssistent = null; }
+		nachricht(vonAssistent ? 'ki' : 'ich', text);
+		if (vonAssistent) { setzeBeschaeftigt(false); }
+		return vonAssistent;
 	}
 
 	// ---------- Talk ----------
 	function findeRaum() {
 		return api('GET', '/apps/spreed/api/v4/room', { noStatusUpdate: 1 }).then(function (r) {
 			if (r.status !== 200 || !Array.isArray(r.daten)) { return null; }
-			var treffer = r.daten.filter(function (x) { return x.type === 1 && x.name === HAL_KONTO; })[0];
+			var treffer = r.daten.filter(function (x) { return x.type === 1 && x.name === ASSISTENT_KONTO; })[0];
 			return treffer ? treffer.token : null;
 		});
 	}
@@ -280,14 +279,14 @@
 		return geladen;
 	}
 
-	// Long-Polling, solange die Leiste offen ist (oder noch auf HAL gewartet wird)
+	// Long-Polling, solange die Leiste offen ist (oder noch auf den Assistenten gewartet wird)
 	function lausche() {
 		if (lauscht || !raum) { return; }
 		lauscht = true;
 		(function runde() {
 			var offen = box.classList.contains('ist-offen');
-			if (!offen && !wartetAufHal) { lauscht = false; return; }
-			if (wartetAufHal && Date.now() - gesendetUm > MAX_WARTEN_MS) {
+			if (!offen && !wartetAufAssistent) { lauscht = false; return; }
+			if (wartetAufAssistent && Date.now() - gesendetUm > MAX_WARTEN_MS) {
 				fertigGewartet();
 				fehler(t('keineAntwort'));
 			}
@@ -316,7 +315,7 @@
 				if (gezeigt[r.daten.id]) { eigene.remove(); } else { gezeigt[r.daten.id] = true; }
 				if (r.daten.id > letzteId) { letzteId = r.daten.id; }
 				gesendetUm = Date.now();
-				wartetAufHal = denkt();
+				wartetAufAssistent = denkt();
 				alterVerlauf().then(lausche);
 			});
 		}).catch(function () {
@@ -419,8 +418,8 @@
 
 	function start() {
 		ich = nutzer();
-		if (!ich || ich === HAL_KONTO) { return; }
-		// Nur zeigen, wenn es das Gespräch mit HAL gibt (sonst ist HAL für dieses Konto nicht eingerichtet)
+		if (!ich || ich === ASSISTENT_KONTO) { return; }
+		// Nur zeigen, wenn es das Gespräch mit dem Assistenten gibt (sonst ist er für dieses Konto nicht eingerichtet)
 		findeRaum().then(function (t) {
 			if (!t) { return; }
 			raum = t;

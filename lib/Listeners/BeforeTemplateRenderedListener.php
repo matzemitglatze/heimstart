@@ -34,7 +34,7 @@ class BeforeTemplateRenderedListener implements IEventListener {
 		Util::addScript(Application::APP_ID, 'apps');
 		// Chat-Leiste über den Apps (Talk-Gespräch mit dem Assistenten; ohne Gespräch bleibt sie weg).
 		// Konto und Name des Assistenten aus der App-Einstellung (assistent_konto, assistent_name),
-		// Vorgabe "hal"/"HAL".
+		// Vorgabe "assistent"/"Assistent".
 		$konfig = Server::get(IAppConfig::class);
 		$wert = static function (string $schluessel, string $vorgabe) use ($konfig): string {
 			try {
@@ -44,8 +44,8 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			}
 		};
 		Server::get(IInitialStateService::class)->provideInitialState(Application::APP_ID, 'assistent', [
-			'konto' => $wert('assistent_konto', 'hal'),
-			'name' => $wert('assistent_name', 'HAL'),
+			'konto' => $wert('assistent_konto', 'assistent'),
+			'name' => $wert('assistent_name', 'Assistent'),
 		]);
 		Util::addStyle(Application::APP_ID, 'kichat');
 		Util::addScript(Application::APP_ID, 'kichat');

@@ -21,13 +21,13 @@ Außerdem bringt sie die Schrift **Quicksand** mit (OFL), die ein eigenes Theme 
 ```bash
 # Ordner als custom_apps/heimstart in die Nextcloud kopieren, dann:
 occ app:enable heimstart
-# Mit wem die Chat-Leiste spricht (Talk-Einzelgespräch) und wie er heißt (Vorgabe: hal / HAL)
+# Mit wem die Chat-Leiste spricht (Talk-Einzelgespräch) und wie er heißt (Vorgabe: assistent / Assistent)
 occ config:app:set heimstart assistent_konto --value assistent
 occ config:app:set heimstart assistent_name --value "Assistent"
 ```
 
 Heißt der Assistent nur „Assistent“, „Assistant“ oder „Asistente“, nimmt die Leiste Sätze mit Artikel
-(„Was kann der Assistent für dich tun?“); ein echter Name bleibt („Was kann HAL für dich tun?“).
+(„Was kann der Assistent für dich tun?“); ein echter Name bleibt („Was kann Max für dich tun?“).
 
 **Nach jeder Änderung an JS/CSS die `<version>` in `appinfo/info.xml` erhöhen**: Nextcloud hängt sie an die
 Adressen der Dateien, sonst lädt der Browser die alte Fassung (danach `occ upgrade`).
