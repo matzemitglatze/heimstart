@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<info>
+	<id>heimstart</id>
+	<name>Heimstart</name>
+	<summary>Ruhige Startseite: Chat-Leiste zum Assistenten in der Mitte, darunter die Apps</summary>
+	<description>Ersetzt die Dashboard-Kacheln durch eine ruhige Startseite im Stil von somethingwithai.net: Begrüßung, Chat-Leiste zum Assistenten (Talk) in der Mitte, darunter die Apps. Bringt die Schrift Quicksand mit (OFL).</description>
+	<version>0.4.3</version>
+	<licence>agpl</licence>
+	<author homepage="https://www.somethingwithai.net">somethingwithai.net</author>
+	<namespace>Heimstart</namespace>
+	<category>dashboard</category>
+	<website>https://github.com/matzemitglatze/heimstart</website>
+	<bugs>https://github.com/matzemitglatze/heimstart/issues</bugs>
+	<repository type="git">https://github.com/matzemitglatze/heimstart.git</repository>
+	<dependencies>
+		<nextcloud min-version="34" max-version="40"/>
+	</dependencies>
+</info>

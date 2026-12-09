@@ -1,0 +1,307 @@
+/* Chat-Leiste zum Assistenten im Dashboard (js/kichat.js). Schlicht wie somethingwithai.net: weiße
+   Fläche, feiner Rand, schwarzer Senden-Knopf. Solange der Assistent nachdenkt, atmet der Rand
+   leise in Graublau (kein Regenbogen, kein bunter Schein). */
+
+.ki-box,
+.ki-frage {
+  --ki-text: #1d1d1f;
+  --ki-leise: #6e6e73;
+  --ki-akzent: #5a7590;
+  --ki-flaeche: #ffffff;
+  --ki-rand: rgba(0, 0, 0, 0.09);
+  --ki-schatten: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px rgba(0, 0, 0, 0.06);
+  --ki-blase-ki: #f2f2f5;
+  --ki-knopf: #1d1d1f;
+  --ki-knopf-text: #ffffff;
+  --ki-kurve: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme-light]):not([data-theme-light-highcontrast]) .ki-box,
+  body:not([data-theme-light]):not([data-theme-light-highcontrast]) .ki-frage {
+    --ki-text: #f5f5f7;
+    --ki-leise: #a1a1a6;
+    --ki-akzent: #8fa7bf;
+    --ki-flaeche: #1c1c1e;
+    --ki-rand: rgba(255, 255, 255, 0.10);
+    --ki-schatten: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.4);
+    --ki-blase-ki: #2c2c2e;
+    --ki-knopf: #f5f5f7;
+    --ki-knopf-text: #1d1d1f;
+  }
+}
+body[data-theme-dark] .ki-box,
+body[data-theme-dark] .ki-frage {
+  --ki-text: #f5f5f7;
+  --ki-leise: #a1a1a6;
+  --ki-akzent: #8fa7bf;
+  --ki-flaeche: #1c1c1e;
+  --ki-rand: rgba(255, 255, 255, 0.10);
+  --ki-schatten: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.4);
+  --ki-blase-ki: #2c2c2e;
+  --ki-knopf: #f5f5f7;
+  --ki-knopf-text: #1d1d1f;
+}
+
+/* Zweite Zeile der Begrüßung */
+#app-dashboard .ki-frage {
+  margin: 0 0 40px;
+  font-size: clamp(2.1rem, 4.6vw, 3.6rem);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-align: center;
+  color: var(--ki-akzent);
+  animation: ki-rein 0.9s var(--ki-kurve) 0.08s both;
+}
+
+.ki-box {
+  position: relative;
+  max-width: 700px;
+  margin: 0 auto;
+  z-index: 2;
+  animation: ki-rein 0.8s var(--ki-kurve) 0.12s both;
+}
+@keyframes ki-rein {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+.ki-glut { display: none; }
+
+/* ---------- Karte (Verlauf + Eingabe) ---------- */
+.ki-karte {
+  position: relative;
+  border-radius: 30px;
+  background: var(--ki-flaeche);
+  border: 1px solid var(--ki-rand);
+  box-shadow: var(--ki-schatten);
+  overflow: hidden;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.ki-box:focus-within .ki-karte {
+  border-color: color-mix(in srgb, var(--ki-akzent) 45%, transparent);
+  box-shadow: var(--ki-schatten), 0 0 0 4px color-mix(in srgb, var(--ki-akzent) 12%, transparent);
+}
+.ki-box.ist-am-denken .ki-karte { animation: ki-atmen 2s ease-in-out infinite; }
+@keyframes ki-atmen {
+  0%, 100% { box-shadow: var(--ki-schatten), 0 0 0 0 color-mix(in srgb, var(--ki-akzent) 0%, transparent); border-color: var(--ki-rand); }
+  50% { box-shadow: var(--ki-schatten), 0 0 0 5px color-mix(in srgb, var(--ki-akzent) 16%, transparent); border-color: color-mix(in srgb, var(--ki-akzent) 55%, transparent); }
+}
+
+/* Verlauf klappt weich auf (Höhe 0fr -> 1fr) */
+.ki-huelle {
+  display: grid;
+  grid-template-rows: auto 0fr;
+  transition: grid-template-rows 0.55s var(--ki-kurve);
+}
+.ki-box.ist-offen .ki-huelle { grid-template-rows: auto 1fr; }
+.ki-kopf {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 0;
+  padding: 0 14px 0 22px;
+  overflow: hidden;
+  opacity: 0;
+  transition: height 0.45s var(--ki-kurve), opacity 0.3s ease;
+}
+.ki-box.ist-offen .ki-kopf { height: 46px; opacity: 1; border-bottom: 1px solid var(--ki-rand); }
+.ki-kopf-titel {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ki-leise);
+}
+#app-dashboard .ki-knopf {
+  all: unset;
+  box-sizing: border-box;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 999px;
+  color: var(--ki-text);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#app-dashboard .ki-knopf:hover { background: var(--ki-blase-ki); }
+#app-dashboard .ki-knopf:focus-visible { outline: 2px solid var(--ki-akzent); }
+#app-dashboard .ki-zu { font-size: 20px; line-height: 1; padding: 2px 9px 5px; }
+
+.ki-verlauf {
+  min-height: 0;
+  max-height: min(52vh, 540px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px;
+  scroll-behavior: smooth;
+}
+.ki-box.ist-offen .ki-verlauf { padding: 16px 20px 6px; }
+
+/* ---------- Nachrichten ---------- */
+.ki-zeile {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 12px;
+  animation: ki-blase-rein 0.4s var(--ki-kurve) both;
+}
+@keyframes ki-blase-rein {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.ki-ich { align-items: flex-end; }
+.ki-ki { align-items: flex-start; }
+.ki-blase {
+  max-width: 86%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  color: var(--ki-text);
+}
+.ki-ich .ki-blase {
+  background: var(--ki-akzent);
+  color: #fff;
+  border-bottom-right-radius: 6px;
+  white-space: pre-wrap;
+}
+.ki-ki .ki-blase {
+  background: var(--ki-blase-ki);
+  border-bottom-left-radius: 6px;
+}
+.ki-blase p { margin: 0 0 8px; }
+.ki-blase p:last-child { margin-bottom: 0; }
+.ki-blase ul, .ki-blase ol { margin: 4px 0 8px; padding-left: 22px; }
+.ki-blase ul { list-style: disc; }
+.ki-blase ol { list-style: decimal; }
+.ki-blase li { margin: 2px 0; }
+.ki-blase strong { font-weight: 650; }
+.ki-blase .ki-titel { font-weight: 650; margin-top: 4px; }
+.ki-blase code {
+  font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace;
+  background: rgba(127, 127, 127, 0.14);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.ki-blase pre {
+  margin: 6px 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.12);
+  overflow-x: auto;
+}
+.ki-blase pre code { background: none; padding: 0; }
+.ki-blase a { color: var(--ki-akzent); text-decoration: underline; }
+.ki-ich .ki-blase a { color: #fff; }
+.ki-fehler .ki-blase { color: #d70015; }
+
+/* Denkt nach: ruhige Punkte + schimmernder Text */
+.ki-denkt .ki-blase { display: flex; align-items: center; gap: 10px; }
+.ki-punkte { display: inline-flex; gap: 4px; }
+.ki-punkte i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ki-akzent);
+  animation: ki-huepf 1.1s ease-in-out infinite;
+}
+.ki-punkte i:nth-child(2) { animation-delay: 0.15s; }
+.ki-punkte i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ki-huepf {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+.ki-schimmer {
+  font-size: 14px;
+  background: linear-gradient(90deg, var(--ki-leise) 0%, var(--ki-text) 50%, var(--ki-leise) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ki-schimmer 1.6s linear infinite;
+}
+@keyframes ki-schimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* ---------- Eingabe ---------- */
+#app-dashboard .ki-leiste {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 9px 9px 9px 20px;
+  margin: 0;
+}
+.ki-funke {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-bottom: 9px;
+  background: var(--ki-akzent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z'/%3E%3Cpath d='M19 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z'/%3E%3Cpath d='M19 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ki-box.ist-am-denken .ki-funke { animation: ki-puls 1.4s ease-in-out infinite; }
+@keyframes ki-puls { 50% { transform: scale(1.15); opacity: 0.6; } }
+
+#app-dashboard textarea.ki-eingabe {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 40px;
+  max-height: 160px;
+  padding: 9px 0;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 22px;
+  color: var(--ki-text);
+  resize: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+#app-dashboard textarea.ki-eingabe::placeholder { color: var(--ki-leise); opacity: 1; }
+
+#app-dashboard .ki-senden {
+  all: unset;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ki-knopf-text);
+  background: var(--ki-knopf);
+  cursor: pointer;
+  transition: transform 0.25s var(--ki-kurve), opacity 0.2s;
+}
+#app-dashboard .ki-senden svg { width: 19px; height: 19px; }
+#app-dashboard .ki-senden:hover { transform: scale(1.06); }
+#app-dashboard .ki-senden:active { transform: scale(0.92); }
+#app-dashboard .ki-senden:disabled { opacity: 0.3; cursor: default; transform: none; }
+#app-dashboard .ki-senden:focus-visible { outline: 2px solid var(--ki-akzent); outline-offset: 2px; }
+
+/* ---------- Kleine Bildschirme ---------- */
+@media (max-width: 600px) {
+  #app-dashboard .ki-frage { margin-bottom: 28px; }
+  .ki-blase { max-width: 94%; }
+}
+
+/* ---------- Bewegung reduzieren ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ki-box, .ki-zeile, #app-dashboard .ki-frage { animation: none; }
+  .ki-box.ist-am-denken .ki-karte { animation: none; border-color: var(--ki-akzent); }
+  .ki-huelle, .ki-kopf { transition: none; }
+  .ki-punkte i, .ki-schimmer, .ki-box.ist-am-denken .ki-funke { animation: none; }
+  .ki-schimmer { color: var(--ki-leise); background: none; }
+}
+
+/* ---------- Hoher Kontrast: klare Ränder, reines Schwarz/Weiß ---------- */
+body[data-theme-light-highcontrast] .ki-box,
+body[data-theme-light-highcontrast] .ki-frage { --ki-text: #000; --ki-leise: #000; --ki-akzent: #000; --ki-knopf: #000; --ki-knopf-text: #fff; --ki-blase-ki: #fff; }
+body[data-theme-dark-highcontrast] .ki-box,
+body[data-theme-dark-highcontrast] .ki-frage { --ki-text: #fff; --ki-leise: #fff; --ki-akzent: #fff; --ki-knopf: #fff; --ki-knopf-text: #000; --ki-blase-ki: #000; }
+body[data-theme-light-highcontrast] .ki-karte { background: #fff; border: 2px solid #000; box-shadow: none; }
+body[data-theme-dark-highcontrast] .ki-karte { background: #000; border: 2px solid #fff; box-shadow: none; }
+body[data-theme-light-highcontrast] .ki-ki .ki-blase { border: 1px solid #000; }
+body[data-theme-dark-highcontrast] .ki-ki .ki-blase { border: 1px solid #fff; }
+body[data-theme-dark-highcontrast] .ki-ich .ki-blase { color: #000; }
