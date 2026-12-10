@@ -32,6 +32,53 @@ body[data-theme-dark] {
   --hs-schatten-hover: 0 2px 4px rgba(0, 0, 0, 0.3), 0 14px 34px rgba(0, 0, 0, 0.5);
 }
 
+/* ---------- Ladeanimation wie auf somethingwithai.net (Wunsch von Matthias, 10.12.2026) ----------
+   Diese Datei lädt nur auf der Startseite. Gleich mit dem ersten Bild deckt eine Fläche in der Hintergrundfarbe
+   alles ab (auch die Kopfleiste), darauf drei Punkte, die nacheinander aufleuchten. apps.js setzt body.hs-bereit,
+   wenn Schrift, Symbole, Begrüßung und Chat-Leiste da sind; dann blendet die Fläche aus und die Inhalte gleiten
+   herein. Fällt das Skript aus, geht die Fläche nach 8 s von selbst. */
+body {
+  --hs-punkt-an: color-mix(in srgb, var(--color-main-text, #1d1d1f) 75%, transparent);
+  --hs-punkt-aus: color-mix(in srgb, var(--color-main-text, #1d1d1f) 20%, transparent);
+}
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: 100000;
+  pointer-events: none;
+  transition: opacity 0.35s ease, visibility 0.35s;
+  animation: hs-lade-weg 0.35s ease 8s forwards;
+}
+body::before {
+  inset: 0;
+  background: var(--color-main-background, #fbfbfd);
+}
+body::after {
+  z-index: 100001;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  /* Das Element selbst ist unsichtbar und steht 40 px links der Mitte; die drei Punkte sind Schatten mit
+     Versatz 15/35/55 px (Mitten bei -20, 0, +20 px). Ein Schatten ohne Versatz läge unter dem Element und
+     würde abgeschnitten (erste Fassung, mittlerer Punkt fehlte). */
+  margin: -5px 0 0 -40px;
+  border-radius: 50%;
+  animation: hs-punkte 1.2s ease-in-out infinite, hs-lade-weg 0.35s ease 8s forwards;
+}
+body.hs-bereit::before,
+body.hs-bereit::after {
+  opacity: 0;
+  visibility: hidden;
+}
+@keyframes hs-punkte {
+  0%, 100% { box-shadow: 15px 0 0 0 var(--hs-punkt-an), 35px 0 0 -1.5px var(--hs-punkt-aus), 55px 0 0 -1.5px var(--hs-punkt-aus); }
+  33%      { box-shadow: 15px 0 0 -1.5px var(--hs-punkt-aus), 35px 0 0 0 var(--hs-punkt-an), 55px 0 0 -1.5px var(--hs-punkt-aus); }
+  66%      { box-shadow: 15px 0 0 -1.5px var(--hs-punkt-aus), 35px 0 0 -1.5px var(--hs-punkt-aus), 55px 0 0 0 var(--hs-punkt-an); }
+}
+@keyframes hs-lade-weg { to { opacity: 0; visibility: hidden; } }
+
 /* ---------- Aufbau: alles in der Mitte, etwas über der Bildschirmmitte ---------- */
 body.hs-aktiv #app-dashboard {
   display: flex;
@@ -71,8 +118,9 @@ body.hs-aktiv #app-dashboard > h2 {
   color: var(--hs-text);
   background: none;
   -webkit-text-fill-color: currentColor;
-  animation: hs-rein 0.9s var(--hs-kurve) both;
 }
+/* Hereingleiten erst nach der Ladeanimation (sonst wäre es darunter schon vorbei) */
+body.hs-bereit #app-dashboard > h2 { animation: hs-rein 0.9s var(--hs-kurve) both; }
 
 .hs-buehne {
   width: 100%;
@@ -106,6 +154,8 @@ body.hs-aktiv #app-dashboard > h2 {
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+}
+body.hs-bereit #app-dashboard .hs-app {
   animation: hs-rein 0.7s var(--hs-kurve) both;
   animation-delay: calc(var(--i, 0) * 35ms + 150ms);
 }
@@ -217,21 +267,25 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.hs-aktiv #app-dashboard > h2, #app-dashboard .hs-app { animation: none; }
+  body.hs-bereit #app-dashboard > h2, body.hs-bereit #app-dashboard .hs-app { animation: none; }
+  body::after { animation: hs-lade-weg 0.35s ease 8s forwards; box-shadow: 15px 0 0 -1.5px var(--hs-punkt-an), 35px 0 0 -1.5px var(--hs-punkt-an), 55px 0 0 -1.5px var(--hs-punkt-an); }
   .hs-symbol, .hs-geist .hs-symbol, .hs-geist.ist-landet { transition: none; }
 }
 
-/* Quelltext-Link (AGPL), klein und ruhig unter den Apps */
+/* Quelltext-Link (AGPL): muss da sein, soll aber kaum auffallen (Matthias, 10.12.2026): klein und blass, erst
+   beim Darüberfahren oder mit der Tastatur deutlich */
 #app-dashboard .hs-quelle {
   display: block;
-  margin: 56px auto 0;
-  font-size: 12px;
+  margin: 64px auto 0;
+  font-size: 11px;
   color: var(--color-text-maxcontrast);
+  opacity: 0.45;
   text-align: center;
   text-decoration: none;
+  transition: opacity 0.2s ease;
 }
 #app-dashboard .hs-quelle:hover,
-#app-dashboard .hs-quelle:focus-visible { text-decoration: underline; }
+#app-dashboard .hs-quelle:focus-visible { opacity: 1; text-decoration: underline; }
 
 /* ---------- Hoher Kontrast ---------- */
 body[data-theme-light-highcontrast] .hs-symbol { background: #000; box-shadow: none; }

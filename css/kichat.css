@@ -42,25 +42,16 @@ body[data-theme-dark] .ki-frage {
   --ki-knopf-text: #1d1d1f;
 }
 
-/* Zweite Zeile der Begrüßung */
-#app-dashboard .ki-frage {
-  margin: 0 0 40px;
-  font-size: clamp(2.1rem, 4.6vw, 3.6rem);
-  font-weight: 300;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-  text-align: center;
-  color: var(--ki-akzent);
-  animation: ki-rein 0.9s var(--ki-kurve) 0.08s both;
-}
-
+/* Seit 10.12.2026 ohne zweite Zeile unter der Begrüßung („Was kann der Assistent …“, Wunsch von Matthias);
+   den Abstand zur Begrüßung hält die Leiste selbst. Sie gleitet erst herein, wenn die Ladeanimation weg ist
+   (body.hs-bereit, apps.js). */
 .ki-box {
   position: relative;
   max-width: 700px;
-  margin: 0 auto;
+  margin: 44px auto 0;
   z-index: 2;
-  animation: ki-rein 0.8s var(--ki-kurve) 0.12s both;
 }
+body.hs-bereit .ki-box { animation: ki-rein 0.8s var(--ki-kurve) 0.12s both; }
 @keyframes ki-rein {
   from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: none; }
@@ -249,7 +240,9 @@ body[data-theme-dark] .ki-frage {
   box-sizing: border-box;
   min-height: 40px;
   max-height: 160px;
-  padding: 9px 0;
+  /* !important: Die Kalender-App lädt auf der Startseite „textarea { padding: 5px 12px !important }“. Das schlug
+     diese Regel, „Schreib dem Assistenten …“ saß 4 px zu hoch (Matthias, 10.12.2026; gemessen). 9 + 22 + 9 = 40. */
+  padding: 9px 0 !important;
   font-size: 17px;
   font-weight: 400;
   line-height: 22px;
@@ -288,7 +281,7 @@ body[data-theme-dark] .ki-frage {
 
 /* ---------- Bewegung reduzieren ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .ki-box, .ki-zeile, #app-dashboard .ki-frage { animation: none; }
+  body.hs-bereit .ki-box, .ki-zeile { animation: none; }
   .ki-box.ist-am-denken .ki-karte { animation: none; border-color: var(--ki-akzent); }
   .ki-huelle, .ki-kopf { transition: none; }
   .ki-punkte i, .ki-schimmer, .ki-box.ist-am-denken .ki-funke { animation: none; }

@@ -32,44 +32,44 @@
 
 	// Texte in der Sprache des Kontos (Nextcloud setzt <html lang>); {n} = Name des Assistenten
 	var TEXTE = {
-		de: { frage: 'Was kann {n} für dich tun?', talk: 'In Talk öffnen', einklappen: 'Verlauf einklappen',
+		de: { talk: 'In Talk öffnen', einklappen: 'Verlauf einklappen',
 			schreib: 'Schreib {n} …', nachrichtAn: 'Nachricht an {n}', senden: 'Senden', denkt: '{n} denkt nach …',
 			arbeitet: '{n} arbeitet daran … das kann eine Weile dauern',
 			keineAntwort: '{n} hat nicht geantwortet. Bitte gleich noch einmal versuchen.',
 			nichtRaus: 'Die Nachricht ging nicht raus. Bitte gleich noch einmal versuchen.' },
-		en: { frage: 'What can {n} do for you?', talk: 'Open in Talk', einklappen: 'Collapse history',
+		en: { talk: 'Open in Talk', einklappen: 'Collapse history',
 			schreib: 'Message {n} …', nachrichtAn: 'Message to {n}', senden: 'Send', denkt: '{n} is thinking …',
 			arbeitet: '{n} is working on it … this may take a while',
 			keineAntwort: '{n} did not reply. Please try again in a moment.',
 			nichtRaus: 'The message could not be sent. Please try again in a moment.' },
-		es: { frage: '¿Qué puede hacer {n} por ti?', talk: 'Abrir en Talk', einklappen: 'Contraer historial',
+		es: { talk: 'Abrir en Talk', einklappen: 'Contraer historial',
 			schreib: 'Escribe a {n} …', nachrichtAn: 'Mensaje para {n}', senden: 'Enviar', denkt: '{n} está pensando …',
 			arbeitet: '{n} está en ello … puede tardar un poco',
 			keineAntwort: '{n} no ha respondido. Vuelve a intentarlo en un momento.',
 			nichtRaus: 'El mensaje no se pudo enviar. Vuelve a intentarlo en un momento.' },
-		fr: { frage: 'Que peut faire {n} pour toi ?', talk: 'Ouvrir dans Talk', einklappen: "Replier l'historique",
+		fr: { talk: 'Ouvrir dans Talk', einklappen: "Replier l'historique",
 			schreib: 'Écris à {n} …', nachrichtAn: 'Message à {n}', senden: 'Envoyer', denkt: '{n} réfléchit …',
 			arbeitet: "{n} s'en occupe … cela peut prendre un moment",
 			keineAntwort: "{n} n'a pas répondu. Réessaie dans un instant.",
 			nichtRaus: "Le message n'a pas pu être envoyé. Réessaie dans un instant." }
 	};
 	// Ist der Name nur die Rolle (Vorgabe der Mandanten: Assistent, Assistant, Asistente), braucht der Satz
-	// einen Artikel: „Was kann der Assistent für dich tun?“ statt „Was kann Assistent …“ (Hinweis von
+	// einen Artikel: „Schreib dem Assistenten …“ statt „Schreib Assistent …“ (Hinweis von
 	// Matthias, 9.12.2026). Ein echter Name (z. B. „Max“) bleibt in den Sätzen oben.
 	var TEXTE_ROLLE = {
-		de: { frage: 'Was kann der Assistent für dich tun?', schreib: 'Schreib dem Assistenten …',
+		de: { schreib: 'Schreib dem Assistenten …',
 			nachrichtAn: 'Nachricht an den Assistenten', denkt: 'Der Assistent denkt nach …',
 			arbeitet: 'Der Assistent arbeitet daran … das kann eine Weile dauern',
 			keineAntwort: 'Der Assistent hat nicht geantwortet. Bitte gleich noch einmal versuchen.' },
-		en: { frage: 'What can the assistant do for you?', schreib: 'Message the assistant …',
+		en: { schreib: 'Message the assistant …',
 			nachrichtAn: 'Message to the assistant', denkt: 'The assistant is thinking …',
 			arbeitet: 'The assistant is working on it … this may take a while',
 			keineAntwort: 'The assistant did not reply. Please try again in a moment.' },
-		es: { frage: '¿Qué puede hacer el asistente por ti?', schreib: 'Escribe al asistente …',
+		es: { schreib: 'Escribe al asistente …',
 			nachrichtAn: 'Mensaje para el asistente', denkt: 'El asistente está pensando …',
 			arbeitet: 'El asistente está en ello … puede tardar un poco',
 			keineAntwort: 'El asistente no ha respondido. Vuelve a intentarlo en un momento.' },
-		fr: { frage: "Que peut faire l'assistant pour toi ?", schreib: "Écris à l'assistant …",
+		fr: { schreib: "Écris à l'assistant …",
 			nachrichtAn: "Message à l'assistant", denkt: "L'assistant réfléchit …",
 			arbeitet: "L'assistant s'en occupe … cela peut prendre un moment",
 			keineAntwort: "L'assistant n'a pas répondu. Réessaie dans un instant." }
@@ -86,7 +86,7 @@
 	var HINWEIS_MS = 15000;         // ab dann "arbeitet daran"
 	var MAX_WARTEN_MS = 10 * 60 * 1000;
 
-	var box = null, frage = null, verlauf = null, eingabe = null, senden = null;
+	var box = null, verlauf = null, eingabe = null, senden = null;
 	var raum = null;                // Talk-Token des Gesprächs mit dem Assistenten
 	var ich = null;                 // eigene Nutzer-ID
 	var letzteId = 0;               // höchste angezeigte Nachrichten-ID
@@ -332,9 +332,7 @@
 	var PFEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 	function baue() {
-		// Zweite Zeile unter der Begrüßung, in Graublau (wie "for Your Business" auf der Website)
-		frage = el('p', 'ki-frage', t('frage'));
-
+		// Die zweite Zeile „Was kann der Assistent für dich tun?“ ist seit 10.12.2026 weg (Wunsch von Matthias)
 		box = el('section', 'ki-box');
 		box.id = 'ki-leiste';
 		box.setAttribute('aria-label', NAME);
@@ -405,20 +403,23 @@
 		if (!host || !box) { return; }
 		var platz = host.querySelector('.hs-ki-platz');
 		if (platz) {
-			if (frage.parentNode !== platz) { platz.appendChild(frage); }
 			if (box.parentNode !== platz) { platz.appendChild(box); }
 			return;
 		}
 		if (box.isConnected) { return; }
 		var gruss = host.querySelector(':scope > h2');
-		var nach = gruss ? gruss.nextSibling : host.firstChild;
-		host.insertBefore(frage, nach);
-		host.insertBefore(box, nach);
+		host.insertBefore(box, gruss ? gruss.nextSibling : host.firstChild);
+	}
+
+	// Für die Ladeanimation (apps.js): die Leiste steht, oder es gibt keine
+	function gemeldet() {
+		window.hsKiBereit = true;
+		document.dispatchEvent(new Event('hs-ki-bereit'));
 	}
 
 	function start() {
 		ich = nutzer();
-		if (!ich || ich === ASSISTENT_KONTO) { return; }
+		if (!ich || ich === ASSISTENT_KONTO) { gemeldet(); return; }
 		// Nur zeigen, wenn es das Gespräch mit dem Assistenten gibt (sonst ist er für dieses Konto nicht eingerichtet)
 		findeRaum().then(function (t) {
 			if (!t) { return; }
@@ -427,7 +428,7 @@
 			einhaengen();
 			var wurzel = document.getElementById('content') || document.body;
 			new MutationObserver(einhaengen).observe(wurzel, { childList: true, subtree: true });
-		}).catch(function () { /* ohne Talk keine Leiste */ });
+		}).catch(function () { /* ohne Talk keine Leiste */ }).then(gemeldet);
 	}
 
 	if (document.readyState === 'loading') {

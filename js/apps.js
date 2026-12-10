@@ -170,12 +170,30 @@
 		folgen();
 	}
 
+	// Platz eines Symbols ohne die laufende Animation (FLIP verschiebt es per transform zum Endplatz)
+	function endplatz(k) {
+		var r = k.getBoundingClientRect();
+		var m = getComputedStyle(k).transform;
+		if (!m || m === 'none' || !window.DOMMatrixReadOnly) { return r; }
+		var d = new DOMMatrixReadOnly(m);
+		return { left: r.left - d.m41, top: r.top - d.m42, width: r.width, height: r.height };
+	}
+
 	function folgen() {
 		zieh.geist.style.transform = 'translate(' + (zieh.x - zieh.x0) + 'px,' + (zieh.y - zieh.y0) + 'px)';
-		var unter = document.elementFromPoint(zieh.x, zieh.y);
-		var ziel = unter && unter.closest ? unter.closest('.hs-app') : null;
-		if (!ziel || ziel === zieh.link || ziel.parentNode !== leiste) { return; }
+		// Ziel nach den Endplätzen suchen, nicht mit elementFromPoint: Sonst gleitet ein gerade verschobenes Symbol
+		// während seiner Animation wieder unter den Zeiger und wird zurückgetauscht (Zappeln, Matthias 10.12.2026).
+		// Nur der innere Bereich zählt (20 % Rand), damit an der Grenze zweier Symbole nichts hin und her springt.
 		var kinder = Array.prototype.slice.call(leiste.children);
+		var ziel = null;
+		for (var i = 0; i < kinder.length && !ziel; i++) {
+			if (kinder[i] === zieh.link) { continue; }
+			var r = endplatz(kinder[i]), rx = r.width * 0.2, ry = r.height * 0.2;
+			if (zieh.x > r.left + rx && zieh.x < r.left + r.width - rx && zieh.y > r.top + ry && zieh.y < r.top + r.height - ry) {
+				ziel = kinder[i];
+			}
+		}
+		if (!ziel) { return; }
 		var von = kinder.indexOf(zieh.link), nach = kinder.indexOf(ziel);
 		nachruecken(function () {
 			leiste.insertBefore(zieh.link, nach > von ? ziel.nextSibling : ziel);
@@ -307,11 +325,44 @@
 		document.body.classList.add('hs-aktiv');
 	}
 
+	// ---------- Ladeanimation (apps.css: body::before/::after) bis alles da ist ----------
+	// Wunsch von Matthias (10.12.2026): erst alles laden, dann zeigen, wie auf somethingwithai.net. Gewartet wird auf
+	// Schrift, Seite, Symbole der Apps, die Begrüßung (Vue zeichnet sie nach) und die Chat-Leiste (kichat.js meldet
+	// sich mit dem Ereignis hs-ki-bereit). Spätestens nach 6 s geht es trotzdem los; fällt das Skript ganz aus,
+	// nimmt das CSS die Abdeckung nach 8 s selbst weg.
+	function bereit() { document.body.classList.add('hs-bereit'); }
+
+	function warteAuf(pruefen) {
+		return new Promise(function (fertig) {
+			if (pruefen()) { fertig(); return; }
+			var uhr = setInterval(function () { if (pruefen()) { clearInterval(uhr); fertig(); } }, 50);
+		});
+	}
+
+	function aufAllesWarten() {
+		var warten = [];
+		if (document.fonts && document.fonts.ready) { warten.push(document.fonts.ready); }
+		if (document.readyState !== 'complete') {
+			warten.push(new Promise(function (r) { window.addEventListener('load', r, { once: true }); }));
+		}
+		alleApps.forEach(function (a) {
+			if (!a.icon) { return; }
+			warten.push(new Promise(function (r) { var bild = new Image(); bild.onload = bild.onerror = r; bild.src = a.icon; }));
+		});
+		warten.push(warteAuf(function () { return document.querySelector('#app-dashboard > h2'); }));
+		warten.push(new Promise(function (r) {
+			if (window.hsKiBereit) { r(); } else { document.addEventListener('hs-ki-bereit', r, { once: true }); }
+		}));
+		Promise.all(warten).then(bereit, bereit);
+		setTimeout(bereit, 6000);
+	}
+
 	function start() {
-		if (!baue()) { return; }
+		if (!baue()) { bereit(); return; }
 		einhaengen();
 		var wurzel = document.getElementById('content') || document.body;
 		new MutationObserver(einhaengen).observe(wurzel, { childList: true, subtree: true });
+		aufAllesWarten();
 	}
 
 	if (document.readyState === 'loading') {
