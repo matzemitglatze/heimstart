@@ -48,7 +48,7 @@ body[data-theme-dark] .ki-frage {
 .ki-box {
   position: relative;
   max-width: 700px;
-  margin: 44px auto 0;
+  margin: 60px auto 0;   /* 15.12.2026: mehr Abstand zur Begrüßung (Matthias) */
   z-index: 2;
 }
 body.hs-bereit .ki-box { animation: ki-rein 0.8s var(--ki-kurve) 0.12s both; }

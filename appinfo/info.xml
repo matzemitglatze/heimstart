@@ -4,7 +4,7 @@
 	<name>Heimstart</name>
 	<summary>Ruhige Startseite: Chat-Leiste zum Assistenten in der Mitte, darunter die Apps</summary>
 	<description>Ersetzt die Dashboard-Kacheln durch eine ruhige Startseite im Stil von somethingwithai.net: Begrüßung, Chat-Leiste zum Assistenten (Talk) in der Mitte, darunter die Apps. Bringt die Schrift Quicksand mit (OFL).</description>
-	<version>0.5.2</version>
+	<version>0.6.0</version>
 	<licence>agpl</licence>
 	<author homepage="https://www.somethingwithai.net">somethingwithai.net</author>
 	<namespace>Heimstart</namespace>

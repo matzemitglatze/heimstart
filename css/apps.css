@@ -36,7 +36,14 @@ body[data-theme-dark] {
    Diese Datei lädt nur auf der Startseite. Gleich mit dem ersten Bild deckt eine Fläche in der Hintergrundfarbe
    alles ab (auch die Kopfleiste), darauf drei Punkte, die nacheinander aufleuchten. apps.js setzt body.hs-bereit,
    wenn Schrift, Symbole, Begrüßung und Chat-Leiste da sind; dann blendet die Fläche aus und die Inhalte gleiten
-   herein. Fällt das Skript aus, geht die Fläche nach 8 s von selbst. */
+   herein. Fällt das Skript aus, geht die Fläche nach 8 s von selbst.
+   Seit 11.12.2026 (Wunsch von Matthias) läuft davor das Logo-Intro: img/intro.svg (erzeugt mit tools/intro_svg.py)
+   zeichnet das Logo, lässt es pulsieren und nach 2,2 s ausblenden und zeigt danach selbst die drei Ladepunkte.
+   Logo und Punkte stecken in einem Bild, weil der Browser ein SVG-Bild etwas später startet als das CSS: Punkte im
+   CSS lagen sonst kurz über dem Logo. body::after bleibt unsichtbar und dient apps.js nur als Uhr (hs-punkte-ein),
+   damit die Startseite frühestens nach dem Intro erscheint. Das Bild kommt mit einer Zufallsmarke aus
+   BeforeTemplateRenderedListener.php (sonst lief die Animation beim zweiten Aufruf nicht mehr); hier steht die
+   Datei als Rückfall. */
 body {
   --hs-punkt-an: color-mix(in srgb, var(--color-main-text, #1d1d1f) 75%, transparent);
   --hs-punkt-aus: color-mix(in srgb, var(--color-main-text, #1d1d1f) 20%, transparent);
@@ -52,8 +59,13 @@ body::after {
 }
 body::before {
   inset: 0;
-  background: var(--color-main-background, #fbfbfd);
+  background: var(--color-main-background, #fbfbfd) url(../img/intro.svg) center / min(502px, 80vw) auto no-repeat;
 }
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme-light]):not([data-theme-light-highcontrast])::before { background-image: url(../img/intro-dunkel.svg); }
+}
+body[data-theme-dark]::before,
+body[data-theme-dark-highcontrast]::before { background-image: url(../img/intro-dunkel.svg); }
 body::after {
   z-index: 100001;
   top: 50%;
@@ -65,19 +77,24 @@ body::after {
      würde abgeschnitten (erste Fassung, mittlerer Punkt fehlte). */
   margin: -5px 0 0 -40px;
   border-radius: 50%;
-  animation: hs-punkte 1.2s ease-in-out infinite, hs-lade-weg 0.35s ease 8s forwards;
+  /* Reihenfolge zählt: hs-lade-weg (8 s) steht zuletzt und gewinnt gegen hs-punkte-ein */
+  animation: hs-punkte 1.2s ease-in-out infinite, hs-punkte-ein 0.3s ease 2.2s both, hs-lade-weg 0.35s ease 8s forwards;
+  visibility: hidden;   /* die Punkte zeigt img/intro.svg; hier nur die Uhr für apps.js */
 }
 body.hs-bereit::before,
 body.hs-bereit::after {
   opacity: 0;
   visibility: hidden;
 }
+/* Die Einblend-Animation der Punkte hält ihre Deckkraft; bei hs-bereit darum ohne Animation weg */
+body.hs-bereit::after { animation: none; }
 @keyframes hs-punkte {
   0%, 100% { box-shadow: 15px 0 0 0 var(--hs-punkt-an), 35px 0 0 -1.5px var(--hs-punkt-aus), 55px 0 0 -1.5px var(--hs-punkt-aus); }
   33%      { box-shadow: 15px 0 0 -1.5px var(--hs-punkt-aus), 35px 0 0 0 var(--hs-punkt-an), 55px 0 0 -1.5px var(--hs-punkt-aus); }
   66%      { box-shadow: 15px 0 0 -1.5px var(--hs-punkt-aus), 35px 0 0 -1.5px var(--hs-punkt-aus), 55px 0 0 0 var(--hs-punkt-an); }
 }
 @keyframes hs-lade-weg { to { opacity: 0; visibility: hidden; } }
+@keyframes hs-punkte-ein { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- Aufbau: alles in der Mitte, etwas über der Bildschirmmitte ---------- */
 body.hs-aktiv #app-dashboard {
@@ -86,7 +103,7 @@ body.hs-aktiv #app-dashboard {
   align-items: center;
   justify-content: center;
   min-height: calc(100vh - var(--header-height, 50px) - 2 * var(--body-container-margin, 8px));
-  padding: 4vh 24px 12vh;
+  padding: 2vh 24px 8vh;
   box-sizing: border-box;
   background: transparent !important;
 }
@@ -137,7 +154,7 @@ body.hs-bereit #app-dashboard > h2 { animation: hs-rein 0.9s var(--hs-kurve) bot
   flex-wrap: wrap;
   justify-content: center;
   gap: 26px 14px;
-  margin: 44px 0 0;
+  margin: 68px 0 0;   /* 15.12.2026: mehr Luft zwischen Assistent und Symbolen (Matthias) */
   padding: 0;
 }
 #app-dashboard .hs-app {
@@ -260,7 +277,7 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
 
 @media (max-width: 600px) {
   body.hs-aktiv #app-dashboard { padding: 3vh 12px 8vh; }
-  .hs-apps { gap: 22px 4px; margin-top: 34px; }
+  .hs-apps { gap: 22px 4px; margin-top: 52px; }
   #app-dashboard .hs-app { width: 23%; }
   .hs-symbol { width: 62px; height: 62px; border-radius: 15px; }
   .hs-glyphe { width: 32px; height: 32px; }
@@ -272,11 +289,181 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
   .hs-symbol, .hs-geist .hs-symbol, .hs-geist.ist-landet { transition: none; }
 }
 
+/* ---------- Einrichten (15.12.2026): Mülleimer, Plus, Gruppen, Fenster ---------- */
+/* Mülleimer: erscheint unten in der Mitte, solange man ein Symbol zieht */
+.hs-muell {
+  position: fixed;
+  left: 50%;
+  bottom: 56px;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px 12px 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hs-flaeche) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--hs-leise);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--hs-schatten-hover), 0 0 0 1px var(--hs-rand);
+  opacity: 0;
+  transform: translate(-50%, 24px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.35s var(--hs-kurve), background 0.2s ease, color 0.2s ease;
+}
+.hs-muell.hs-muell-da { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.hs-muell.hs-muell-an { background: #ff3b30; color: #fff; transform: translate(-50%, -4px) scale(1.1); }
+.hs-muell-symbol {
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: var(--hs-icon) center / contain no-repeat;
+  mask: var(--hs-icon) center / contain no-repeat;
+}
+.hs-geist.hs-geist-weg .hs-symbol { transform: scale(0.7); opacity: 0.75; }
+.hs-geist.ist-weg { transition: transform 0.26s var(--hs-kurve), opacity 0.26s ease; opacity: 0; }
+.hs-geist.ist-weg .hs-symbol { transform: scale(0.2); }
+
+/* „+“: gestrichelter Platz hinter den Symbolen, ganz leise */
+#app-dashboard .hs-plus .hs-symbol {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hs-leise) 38%, transparent);
+  border-radius: 17px;
+}
+#app-dashboard .hs-plus .hs-symbol::after { display: none; }
+#app-dashboard .hs-plus .hs-glyphe { background: var(--hs-leise); filter: none; width: 30px; height: 30px; }
+#app-dashboard .hs-plus .hs-name { color: var(--hs-leise); }
+#app-dashboard .hs-plus { opacity: 0.55; transition: opacity 0.2s ease; }
+#app-dashboard .hs-plus:hover, #app-dashboard .hs-plus:focus-visible { opacity: 1; }
+
+/* Gruppe: eine matte Kachel mit bis zu vier kleinen Symbolen (wie ein Ordner auf dem iPhone) */
+.hs-symbol.hs-gruppensymbol {
+  display: grid;
+  place-items: stretch;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 5px;
+  padding: 9px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--hs-leise) 26%, var(--hs-flaeche));
+  box-shadow:
+    0 10px 22px rgba(20, 30, 70, 0.14),
+    0 2px 5px rgba(20, 30, 70, 0.10),
+    inset 0 0 0 1px var(--hs-rand);
+}
+.hs-symbol.hs-gruppensymbol::after { display: none; }
+.hs-mini {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--hs-grad, #8e8e93);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.hs-mini-glyphe {
+  width: 62%;
+  height: 62%;
+  background: #fff;
+  -webkit-mask: var(--hs-icon) center / contain no-repeat;
+  mask: var(--hs-icon) center / contain no-repeat;
+}
+/* Ziel beim Ziehen: Das gezogene Symbol liegt auf der Mitte, nach kurzem Halten entsteht die Gruppe */
+#app-dashboard .hs-app.hs-gruppieren .hs-symbol {
+  transform: scale(1.14);
+  outline: 3px solid var(--hs-akzent);
+  outline-offset: 3px;
+}
+
+/* Fenster (Gruppe öffnen, Symbole hinzufügen) */
+.hs-ansicht {
+  position: fixed;
+  inset: 0;
+  z-index: 9980;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--hs-flaeche) 48%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(18px) saturate(1.1);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.hs-ansicht.hs-ansicht-da { opacity: 1; }
+.hs-karte {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+  padding: 26px 26px 30px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--hs-flaeche) 94%, transparent);
+  box-shadow: 0 30px 80px rgba(20, 30, 70, 0.28), 0 0 0 1px var(--hs-rand);
+  transform: scale(0.94);
+  transition: transform 0.35s var(--hs-kurve);
+}
+.hs-ansicht-da .hs-karte { transform: none; }
+.hs-karte-titel, .hs-karte-name {
+  display: block;
+  width: 100%;
+  margin: 0 0 22px;
+  padding: 4px 8px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hs-text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.hs-karte input.hs-karte-name {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  height: auto !important;
+  margin: 0 0 24px !important;
+  min-height: 0 !important;
+  color: var(--hs-text) !important;
+}
+.hs-karte input.hs-karte-name:hover { background: rgba(127, 127, 127, 0.1) !important; }
+.hs-karte input.hs-karte-name:focus { outline: 2px solid var(--hs-akzent) !important; outline-offset: 0 !important; }
+.hs-karte-apps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px 14px;
+}
+.hs-karte-leer { margin: 8px 0 0; text-align: center; color: var(--hs-leise); }
+.hs-karte .hs-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 92px;
+  color: var(--hs-text);
+  text-decoration: none;
+  border-radius: 18px;
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.hs-karte .hs-app:hover .hs-symbol { transform: translateY(-4px) scale(1.05); }
+
 /* Quelltext-Link (AGPL): muss da sein, soll aber kaum auffallen (Matthias, 10.12.2026): klein und blass, erst
    beim Darüberfahren oder mit der Tastatur deutlich */
 #app-dashboard .hs-quelle {
+  /* ganz unten am Fensterrand (15.12.2026, Matthias): Im Fluss unter den Symbolen schob der Link die ganze Startseite nach oben */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  z-index: 1;
   display: block;
-  margin: 64px auto 0;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100% - 24px);
   font-size: 11px;
   color: var(--color-text-maxcontrast);
   opacity: 0.45;

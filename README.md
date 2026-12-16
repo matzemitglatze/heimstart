@@ -13,8 +13,28 @@ Außerdem bringt sie die Schrift **Quicksand** mit (OFL), die ein eigenes Theme 
 | `appinfo/info.xml` | App-Beschreibung (Nextcloud 34 bis 40) |
 | `lib/Listeners/BeforeTemplateRenderedListener.php` | hängt Skripte und Stile **nur** auf der Dashboard-Seite ein und gibt Konto und Name des Assistenten weiter |
 | `js/apps.js`, `css/apps.css` | Aufbau der Startseite, bunte App-Symbole aus der Nextcloud-Navigation (Initial State `core/apps`). Verschieben per Ziehen (Maus), Halten und Ziehen (Finger) oder Alt + Pfeiltaste; die Reihenfolge landet in der Nutzer-Einstellung `core/apporder` |
+| `appinfo/routes.php`, `lib/Controller/LayoutController.php` | `POST /apps/heimstart/layout`: speichert je Konto die Einrichtung der Startseite (Nutzer-Einstellung `heimstart/layout`, JSON); die Standard-Schnittstelle der Nextcloud nimmt für fremde Apps nichts an (HTTP 400) |
 | `js/kichat.js`, `css/kichat.css` | Chat-Leiste: Fenster in das Talk-Einzelgespräch mit dem Konto des Assistenten. Erscheint nur, wenn es das Gespräch gibt |
 | `fonts/` | Quicksand als variable Schrift (Gewicht 300–700, Latein und Latein erweitert), Lizenz [OFL](fonts/OFL.txt) |
+| `img/intro.svg`, `img/intro-dunkel.svg` | Logo-Intro auf der Ladefläche (hell und dunkel): die Linien des Logos zeichnen sich gleichzeitig, das Logo pulsiert und blendet nach 2,2 s aus |
+
+## Symbole einrichten (seit 0.6.0, 15.12.2026)
+
+- **Ausblenden:** Ein Symbol ziehen; beim Ziehen erscheint unten ein Mülleimer, dort loslassen blendet es aus (nur auf der
+  Startseite, die App bleibt installiert). Von Anfang an ausgeblendet: Tabellen, Aktivität, Fotos und Musik.
+- **Hinzufügen:** Das „+“ hinter den Symbolen öffnet ein Fenster mit allem Ausgeblendeten und mit Verknüpfungen für neue
+  Dokumente: **Text** (Word), **Tabelle** (Excel), **Präsentation** (PowerPoint) über Euro-Office
+  (`/apps/eurooffice/new?name=…&dir=/` legt die Datei an und öffnet den Editor) und **Whiteboard** (eine leere
+  `.whiteboard`-Datei per WebDAV, geöffnet in der Dateien-App). Sie erscheinen nur, wenn die jeweilige App aktiv ist
+  (Startdaten `heimstart/moeglichkeiten`). Neue Dateien heißen „Neues Dokument 2026-12-16 11.30.05.docx“ (Stempel gegen
+  gleiche Namen) und liegen im Hauptordner.
+- **Gruppen** (wie auf dem iPhone): Ein Symbol auf die Mitte eines anderen ziehen und kurz halten (0,45 s, der Ring zeigt
+  das Ziel): Es entsteht eine Gruppe, ein weiteres Symbol auf die Gruppe zieht es hinein. Ein Klick öffnet die Gruppe,
+  dort lässt sich der Name ändern, und ein Symbol aus dem Fenster gezogen löst es aus der Gruppe; mit weniger als zwei
+  Symbolen löst sich die Gruppe auf. Standard: „Office“ mit der Office-App und den vier Verknüpfungen.
+- Gespeichert wird je Konto die Reihenfolge (`reihe`: App-Kennung, `x:<Art>`, `g:<Nr>`), die ausgeblendeten Apps und die Gruppen;
+  die Reihenfolge der echten Apps zusätzlich wie bisher in `core/apporder` (gilt dann auch im App-Menü oben). Zurücksetzen:
+  `occ user:setting <konto> heimstart layout --delete`.
 
 ## Einrichten
 
@@ -34,6 +54,10 @@ Adressen der Dateien, sonst lädt der Browser die alte Fassung (danach `occ upgr
 
 **Die ID `heimstart` nicht ändern** (oder nur in eine, die es im App Store nicht gibt): Eine fremde App mit
 gleicher ID im Store würde diese beim `occ upgrade` ersetzen.
+
+Beim Laden deckt eine Fläche in der Hintergrundfarbe die Seite ab (`apps.css`, `body::before`). Zuerst läuft darauf
+das Logo-Intro (2,2 s), danach erscheinen drei Ladepunkte, bis Schrift, Symbole, Begrüßung und Chat-Leiste da sind;
+`apps.js` zeigt die Startseite frühestens nach dem Intro. Ohne Skript geht die Fläche nach 8 s von selbst weg.
 
 Fällt ein Skript aus, sieht man nach 2,5 Sekunden das normale Dashboard (die Klasse `hs-aktiv` am `body`, die
 die Widgets ausblendet, setzt erst `apps.js`).

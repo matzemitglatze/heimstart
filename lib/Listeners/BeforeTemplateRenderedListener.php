@@ -8,8 +8,11 @@ use OCA\Heimstart\AppInfo\Application;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
+use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IInitialStateService;
+use OCP\IUserSession;
 use OCP\Server;
 use OCP\Util;
 
@@ -31,6 +34,7 @@ class BeforeTemplateRenderedListener implements IEventListener {
 
 		// Startseite: Begrüßung, Assistent in der Mitte, darunter die Apps (Kalender, Talk, Dateien …)
 		Util::addStyle(Application::APP_ID, 'apps');
+		$this->introEinbinden();
 		Util::addScript(Application::APP_ID, 'apps');
 		// Chat-Leiste über den Apps (Talk-Gespräch mit dem Assistenten; ohne Gespräch bleibt sie weg).
 		// Konto und Name des Assistenten aus der App-Einstellung (assistent_konto, assistent_name),
@@ -47,7 +51,65 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			'konto' => $wert('assistent_konto', 'assistent'),
 			'name' => $wert('assistent_name', 'Assistent'),
 		]);
+		$this->einstellungenBereitstellen();
 		Util::addStyle(Application::APP_ID, 'kichat');
 		Util::addScript(Application::APP_ID, 'kichat');
+	}
+
+	/**
+	 * Startdaten für apps.js: was das Konto auf der Startseite eingerichtet hat (heimstart/layout, siehe LayoutController) und
+	 * welche Möglichkeiten es gibt (Euro-Office: neue Dokumente, Whiteboard: neue Tafel).
+	 */
+	private function einstellungenBereitstellen(): void {
+		$zustand = Server::get(IInitialStateService::class);
+		$layout = null;
+		$moeglich = ['eurooffice' => false, 'whiteboard' => false];
+		try {
+			$nutzer = Server::get(IUserSession::class)->getUser();
+			if ($nutzer !== null) {
+				$roh = Server::get(IConfig::class)->getUserValue($nutzer->getUID(), Application::APP_ID, 'layout', '');
+				$daten = $roh !== '' ? json_decode($roh, true) : null;
+				$layout = is_array($daten) ? $daten : null;
+				$verwaltung = Server::get(IAppManager::class);
+				foreach (array_keys($moeglich) as $app) {
+					$moeglich[$app] = $verwaltung->isEnabledForUser($app, $nutzer);
+				}
+			}
+		} catch (\Throwable $e) {
+			// nie die Startseite wegen einer Einstellung brechen
+		}
+		$zustand->provideInitialState(Application::APP_ID, 'layout', $layout);
+		$zustand->provideInitialState(Application::APP_ID, 'moeglichkeiten', $moeglich);
+	}
+
+	/**
+	 * Logo-Intro auf der Ladefläche (img/intro.svg, apps.css): als Daten-Adresse mit einer Zufallsmarke. Ein Bild mit
+	 * gleicher Adresse hält der Browser samt Animation im Speicher; beim zweiten Aufruf der Startseite war sie schon
+	 * abgelaufen und die Fläche blieb leer (11.12.2026 gemessen). So startet sie jedes Mal neu, ohne eigene Anfrage.
+	 */
+	private function introEinbinden(): void {
+		$hell = $this->introAdresse('intro.svg');
+		if ($hell === null) {
+			return;   // apps.css zeigt dann img/intro.svg (beim ersten Aufruf mit Animation)
+		}
+		$css = 'body::before{background-image:' . $hell . ' !important}';
+		$dunkel = $this->introAdresse('intro-dunkel.svg');
+		if ($dunkel !== null) {
+			$css .= '@media (prefers-color-scheme: dark){body:not([data-theme-light]):not([data-theme-light-highcontrast])::before'
+				. '{background-image:' . $dunkel . ' !important}}'
+				. 'body[data-theme-dark]::before,body[data-theme-dark-highcontrast]::before{background-image:' . $dunkel . ' !important}';
+		}
+		Util::addHeader('style', [], $css);
+	}
+
+	private function introAdresse(string $datei): ?string {
+		$svg = @file_get_contents(__DIR__ . '/../../img/' . $datei);
+		if ($svg === false) {
+			return null;
+		}
+		$svg = preg_replace('/<!--.*?-->\s*/s', '', $svg) . '<!--' . bin2hex(random_bytes(4)) . '-->';
+		// Ohne Anführungszeichen: Nextcloud schreibt den Text von addHeader HTML-maskiert (" wird &quot;) in die Seite.
+		// rawurlencode maskiert alles, was in url() ohne Anführungszeichen stören würde (Leerzeichen, Klammern, Quotes).
+		return 'url(data:image/svg+xml,' . rawurlencode($svg) . ')';
 	}
 }

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-300 -300 1493 1490" width="502" height="501" aria-hidden="true">
+<!-- Logo-Intro vor der Ladeanimation (Wunsch von Matthias, 11.12.2026), erzeugt mit ki_server/tools/intro_svg.py aus server/cloud/theme/logo.svg. Nicht von Hand ändern. -->
+<defs><linearGradient id="intro-strich" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="893" y2="890"><stop offset="0" stop-color="#8fa7bf"/><stop offset="0.55" stop-color="#5a7590"/><stop offset="1" stop-color="#1d1d1f"/></linearGradient>
+<radialGradient id="intro-glanz"><stop offset="0" stop-color="#708ead" stop-opacity="0.34"/><stop offset="0.34" stop-color="#8fa7bf" stop-opacity="0.2"/><stop offset="0.64" stop-color="#8fa7bf" stop-opacity="0"/></radialGradient></defs>
+<style>
+.intro-ganz{animation:intro-aus .35s ease 2.2s forwards}
+.intro-schein{opacity:0;transform-box:fill-box;transform-origin:center;animation:intro-schein 1.3s ease-in-out .9s forwards}
+.intro-auf{transform-box:fill-box;transform-origin:center;animation:intro-ein 1.45s cubic-bezier(.22,1,.36,1) both}
+.intro-pulsen{transform-box:fill-box;transform-origin:center;animation:intro-puls .8s ease-in-out 1.4s both}
+.intro-linie{fill:none;stroke:url(#intro-strich);stroke-width:49;stroke-linecap:round;stroke-dasharray:1 1.05;stroke-dashoffset:1;animation:intro-zeichnen 1.3s cubic-bezier(.65,0,.35,1) .15s forwards}
+.intro-stumpf{stroke-linecap:butt}
+.intro-punkte{opacity:0;animation:intro-ein2 .3s ease 2.55s forwards}
+.intro-punkt{fill:#1d1d1f;opacity:.2;transform-box:fill-box;transform-origin:center;transform:scale(.7);animation:intro-punkt 1.2s ease-in-out 2.55s infinite}
+.intro-p1{animation-delay:2.71s}.intro-p2{animation-delay:2.87s}
+@keyframes intro-zeichnen{to{stroke-dashoffset:0}}
+@keyframes intro-ein{0%{transform:scale(.9);opacity:0}25%{opacity:1}100%{transform:scale(1)}}
+@keyframes intro-puls{0%{transform:scale(1)}35%{transform:scale(1.1)}70%{transform:scale(1.02)}100%{transform:scale(1.06)}}
+@keyframes intro-schein{0%{opacity:0;transform:scale(.7)}55%{opacity:1;transform:scale(1.08)}100%{opacity:.85;transform:scale(1.02)}}
+@keyframes intro-aus{to{opacity:0}}
+@keyframes intro-ein2{to{opacity:1}}
+@keyframes intro-punkt{0%,80%,100%{transform:scale(.7);opacity:.2}40%{transform:scale(1);opacity:.75}}
+@media (prefers-reduced-motion:reduce){.intro-ganz{display:none}.intro-punkte{opacity:1;animation:none}.intro-punkt{animation:none;opacity:.45;transform:none}}
+</style>
+<g class="intro-ganz"><circle class="intro-schein" cx="446" cy="445" r="700" fill="url(#intro-glanz)"/><g class="intro-auf"><g class="intro-pulsen"><path class="intro-linie" pathLength="1" d="M24.5049 637L311.005 99.5C353.005 15.5 437.005 16.5 478.005 99.5L627.505 451.5C666.005 541.5 617.005 586 529.005 586C529.005 586 346.505 579.5 254.505 605C162.505 630.5 129.505 685 112.505 710.5C95.5049 736 31.5049 865.5 31.5049 865.5"/><path class="intro-linie" pathLength="1" d="M265.005 492.5C267.405 486.1 383.505 254.5 383.505 254.5L497.505 487"/><path class="intro-linie" pathLength="1" d="M757.505 155V564C757.505 628.5 681.005 718.5 591.005 718.5L301.505 726.5"/><path class="intro-linie" pathLength="1" d="M867.505 42.5V564C870.505 745 714.005 857 591.005 857L139.505 865.5"/><path class="intro-linie intro-stumpf" pathLength="1" d="M757.505 160C757.397 67.4655 789.505 24.5 892.005 24.5"/></g></g></g>
+<g class="intro-punkte"><circle class="intro-punkt intro-p0" cx="387" cy="445" r="15"/><circle class="intro-punkt intro-p1" cx="446" cy="445" r="15"/><circle class="intro-punkt intro-p2" cx="505" cy="445" r="15"/></g>
+</svg>
