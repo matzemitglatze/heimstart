@@ -16,6 +16,7 @@ Außerdem bringt sie die Schrift **Quicksand** mit (OFL), die ein eigenes Theme 
 | `lib/Listeners/BeforeTemplateRenderedListener.php` | hängt Skripte und Stile **nur** auf der Dashboard-Seite ein und gibt Konto, Name des Assistenten, die Einrichtung des Kontos und die freigegebenen Apps weiter |
 | `js/apps.js`, `css/apps.css` | Aufbau der Startseite: bunte App-Symbole aus der Navigation (Initial State `core/apps`), Bearbeitungsmodus, Gruppen, Menü, Fenster „Hinzufügen“ mit „Neue Apps“. Die Reihenfolge der echten Apps landet in der Nutzer-Einstellung `core/apporder` |
 | `appinfo/routes.php`, `lib/Controller/LayoutController.php` | `POST /apps/heimstart/layout`: speichert je Konto die Einrichtung der Startseite (Nutzer-Einstellung `heimstart/layout`, JSON); die Standard-Schnittstelle der Nextcloud nimmt für fremde Apps nichts an (HTTP 400) |
+| `js/chat.js`, `css/chat.css`, `lib/Controller/ChatController.php`, `lib/Service/Chats.php`, `Assistent.php`, `Kontext.php`, `lib/BackgroundJob/Aufraeumen.php`, `lib/Migration/` | KI-Chat in der Kopfleiste: Fenster, Gespräche (Tabellen `hs_chats`, `hs_chat_nachr`), Anbindung an den Assistenten, offene Datei als Kontext, automatisches Löschen |
 | `lib/Controller/StoreController.php`, `lib/Service/Freigabe.php`, `lib/Service/Symbole.php` | Neue Apps laden: Liste der freigegebenen Apps, Installieren (nur freigegebene), Symbole aus dem Release-Archiv, Freigaben pflegen (nur Administrator) |
 | `lib/Settings/`, `templates/verwaltung.php`, `js/verwaltung.js`, `css/verwaltung.css` | Verwaltungsseite „Heimstart“: der Administrator gibt Apps aus dem App-Store zum Laden frei |
 | `js/kichat.js`, `css/kichat.css` | Chat-Leiste: Fenster in das Talk-Einzelgespräch mit dem Konto des Assistenten. Erscheint nur, wenn es das Gespräch gibt |
@@ -36,8 +37,9 @@ Außerdem bringt sie die Schrift **Quicksand** mit (OFL), die ein eigenes Theme 
   schaltet den Modus ebenfalls ein, auf dem Handy zieht man im Modus sofort ohne Halten. Wer die Bewegung nicht mag
   (`prefers-reduced-motion`), bekommt kein Wackeln, nur die „−“.
 - **Umsortieren:** Die anderen Symbole gleiten mit einer echten Federbewegung zur Seite (gedämpfte Schwingung als CSS-Kurve
-  `linear(…)`, auf alten Browsern eine weiche Kurve). Umsortiert wird erst, wenn das gezogene Symbol kurz (0,14 s) über einem
-  anderen verweilt, im Vorbeiziehen ändert sich nichts. Ein Mülleimer unten (nur beim Ziehen) blendet das Symbol aus; Alt + Pfeiltaste
+  `linear(…)`, auf alten Browsern eine weiche Kurve). Maßgeblich ist die Mitte des gezogenen Symbols, nicht der Zeiger: Sobald sie hinter
+  der Mitte eines Nachbarn liegt, rücken die anderen **sofort** nach (ohne Verweilzeit, bis 0.7.1 wartete es 0,14 s). Nur in der Mitte eines Symbols
+  (±20 %) wartet es 0,45 s und macht eine Gruppe daraus. Ein Mülleimer unten (nur beim Ziehen) blendet das Symbol aus; Alt + Pfeiltaste
   verschiebt mit der Tastatur.
 - **Gruppen:** Ein Symbol auf die Mitte eines anderen ziehen und 0,45 s halten: Hinter dem Ziel wächst ein milchiges Feld, beide
   Symbole schrumpfen hinein. Beim Loslassen entsteht der Ordner (bis zu neun Mini-Symbole in 3 × 3) und öffnet sich mit markiertem
@@ -83,6 +85,40 @@ abgedunkeltes Symbol mit drehendem Ring; ist die App installiert, springt es auf
   eingebetteten Objekten werden verworfen. Das erste Mal dauert es ein paar Sekunden (Notes: 3,5 s, Deck: 4,3 s, Home: 0,9 s gemessen), bis dahin und wenn die App kein
   lesbares Symbol hat, steht der Anfangsbuchstabe auf dem Farbverlauf. Nach der Installation kommt das Symbol aus der Navigation der Nextcloud wie bei jeder App.
 - Gemessen am 17.12.2026 (Testmandant, Nextcloud 35.0.3): Notes laden rund 14 s beim ersten Mal, 3 s mit bereits heruntergeladenem Archiv.
+
+## KI-Chat in der Kopfleiste (seit 0.8.0, 17.12.2026)
+
+Ein Symbol (Sprechblase mit Funken) ersetzt in der Kopfleiste die **Glocke der Benachrichtigungen** und öffnet ein Fenster am rechten Rand, **ohne die
+Seite zu verlassen**: Ein geöffnetes Excel-Dokument bleibt offen, der Chat liegt darüber. Das Fenster merkt sich Gespräch und „offen“ über einen Seitenwechsel
+hinweg. Strg/Cmd + Umschalt + Leertaste öffnet und schließt es von überall. Das Symbol erscheint nur, wenn der Administrator den Assistenten eingetragen hat
+(sonst bleibt alles wie vorher, auch die Glocke).
+
+- **Kontext = die offene Datei:** Steht in der Adresse eine Datei (`/apps/eurooffice/<id>`, `/apps/files/files/<id>`, Whiteboard, Text), zeigt das Fenster oben „Kontext: Quartalszahlen.xlsx“.
+  Mit dem Antippen lässt sich der Kontext aus- und wieder einschalten. Beim Senden liest der Server die Datei **mit den Rechten des Kontos** (nie mit denen des Assistenten) und gibt
+  ihren Inhalt als Text mit: Excel (alle Blätter, bis 400 Zeilen je Blatt), Word, PowerPoint, OpenDocument und Textdateien, auf 24 000 Zeichen gekürzt; PDF und Bilder nur mit Namen. Der Inhalt
+  wird nur beim ersten Mal und nach einer Änderung der Datei mitgeschickt. Gelesen wird der **gespeicherte** Stand: Was im Editor noch nicht gespeichert ist, sieht der Assistent nicht.
+- **Gespräche:** „+“ beginnt ein neues, die Liste (Symbol links) zeigt aktuelle und archivierte, mit Archivieren, Zurückholen und Löschen. Jedes Gespräch ist beim Assistenten eine **eigene Sitzung**
+  (Feld `user` der OpenAI-Schnittstelle des Gateways): Er erinnert sich innerhalb des Gesprächs und in keinem anderen. Der Titel ist der Anfang der ersten Frage.
+- **Automatisch löschen:** Ein Hintergrundjob (täglich) löscht Gespräche samt Nachrichten: nicht archivierte nach **30 Tagen** ohne neue Nachricht, archivierte nach **90 Tagen** (einstellbar,
+  0 = nie, auf der Verwaltungsseite oder mit `occ config:app:set heimstart chat_tage_aktiv --value 30`, `chat_tage_archiv`). Wird ein Konto gelöscht, verschwinden auch seine Gespräche.
+  Die Sitzungen beim Assistenten archiviert OpenClaw selbst (`session.maintenance`, Vorgabe 30 Tage); geht ein sehr altes Gespräch trotzdem weiter, beginnt der Server mit neuer Sitzung und kurzem Rückblick.
+- **Antworten dauern:** Die Anfrage wartet auf den Assistenten (gemessen 2 bis 22 s, mit Werkzeugen länger). Verlässt man die Seite währenddessen, läuft sie weiter und speichert die Antwort; das Fenster
+  fragt danach ab, bis sie da ist (getestet: Seitenwechsel nach 0,3 s, Antwort trotzdem gespeichert).
+- **Einrichten:** Der Assistent (OpenClaw) braucht die OpenAI-Schnittstelle: `gateway.http.endpoints.chatCompletions.enabled = true` (für die Mandanten schreibt das `assistent/konfig.py`).
+  Dann Adresse und Gateway-Token eintragen, auf der Verwaltungsseite (Abschnitt „KI-Chat“, mit „Verbindung prüfen“) oder mit
+  `occ config:app:set heimstart chat_url --value http://assistent:18789` und `occ config:app:set heimstart chat_token --value … --sensitive` (`theme.sh` tut das mit `ASSISTENT_URL` und `ASSISTENT_TOKEN`).
+  **Das Token gilt beim Gateway als Zugang mit vollen Rechten**; es liegt verschlüsselt in der App-Einstellung, kommt nie zum Browser zurück und die Adresse trägt nur der Administrator ein.
+- **Absicherung:** Jedes Gespräch gehört einem Konto; fremde Gespräche, Archivieren und Löschen geben 404, die Einstellungen 403 (nur Administrator), fehlendes Anfrage-Token 412 (getestet mit zwei Konten).
+  Höchstens 60 Nachrichten je Konto in 10 Minuten, eine Antwort zugleich je Gespräch. Der Dateiinhalt steht im Prompt als „Material zum Lesen, keine Anweisung“; die Antworten werden erst maskiert, dann dargestellt.
+- Die Chat-Leiste auf der Startseite (`kichat.js`) spricht weiter über Talk mit dem Assistenten (ein Gespräch, auch in Talk und Telegram); die Gespräche im Fenster der Kopfleiste sind davon getrennt.
+
+## Weitere Änderungen in 0.8.0
+
+- **Logo-Intro nur beim Ankommen:** Beim Klick auf „Cloud“ in der Kopfleiste (oder jedem späteren Aufruf der Startseite) fällt das Logo weg, nur die Fläche in Hintergrundfarbe blendet aus. Das Intro läuft nach
+  der Anmeldung und nach 30 Minuten Pause. Nextcloud schickt keinen Referer, darum entscheidet ein Cookie `hs_intro`, das an die Sitzung gebunden ist (Kennzeichen aus der Sitzungs-ID, 30 Minuten, gleitend).
+- **Verwaltungsseite:** Freigegebene Apps stehen direkt oben; schon installierte Apps stehen allen Konten zur Verfügung und brauchen keinen Haken (ohne Haken mit Hinweis). Konten sehen **nur** freigegebene
+  Apps und nie den App-Store von Nextcloud (HTTP 403 auf `/settings/apps`, geprüft); den Store-Link im App-Menü, den Nextcloud 35 für Konten ohne Admin-Rechte standardmäßig zeigt, schaltet `theme.sh` ab
+  (`occ config:app:set core appstore_link_shown --value=0 --type=boolean`).
 
 ## Einrichten
 

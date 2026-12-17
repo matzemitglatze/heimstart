@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Heimstart\Listeners;
+
+use OCA\Heimstart\Service\Chats;
+use OCP\EventDispatcher\Event;
+use OCP\EventDispatcher\IEventListener;
+use OCP\User\Events\UserDeletedEvent;
+
+/** Wird ein Konto gelöscht, verschwinden auch seine KI-Gespräche */
+class UserDeletedListener implements IEventListener {
+	public function __construct(private Chats $chats) {
+	}
+
+	public function handle(Event $event): void {
+		if ($event instanceof UserDeletedEvent) {
+			$this->chats->loeschenVon($event->getUser()->getUID());
+		}
+	}
+}

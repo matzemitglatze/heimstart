@@ -343,7 +343,7 @@
 			var dx = vorher[i].left - (n.left - v.x), dy = vorher[i].top - (n.top - v.y);
 			if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { return; }
 			if (k.hsFlip) { k.hsFlip.cancel(); }
-			k.hsFlip = bewege(k, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { dauer: 520, kurve: feder(0.78, 0.52) });
+			k.hsFlip = bewege(k, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { dauer: 440, kurve: feder(0.8, 0.44) });
 		});
 	}
 
@@ -617,7 +617,7 @@
 			var dx = vorher[i].left - (n.left - v.x), dy = vorher[i].top - (n.top - v.y);
 			if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { return; }
 			if (k.hsFlip) { k.hsFlip.cancel(); }
-			k.hsFlip = bewege(k, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { dauer: 520, kurve: feder(0.78, 0.52) });
+			k.hsFlip = bewege(k, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { dauer: 440, kurve: feder(0.8, 0.44) });
 		});
 		neue.forEach(poppen);
 	}
@@ -769,6 +769,8 @@
 		zieh.reihe = zieh.karte ? null : modell.reihe.join(',');
 		zieh.dx = zieh.x0 - r.left;
 		zieh.dy = zieh.y0 - r.top;
+		zieh.mw = r.width / 2;                                              // Mitte des Symbols im Knoten (das Namensfeld liegt darunter)
+		zieh.mh = link.querySelector('.hs-symbol').offsetHeight / 2;
 
 		var geist = el('div', 'hs-geist');
 		geist.appendChild(link.querySelector('.hs-symbol').cloneNode(true));
@@ -818,17 +820,6 @@
 		}
 	}
 
-	// Das Symbol unter dem Zeiger im inneren Bereich (20 % Rand), ohne das gezogene selbst und das „+“
-	function zielUnterZeiger(behaelter) {
-		var kinder = Array.prototype.slice.call(behaelter.children);
-		for (var i = 0; i < kinder.length; i++) {
-			if (kinder[i] === zieh.link || kinder[i].classList.contains('hs-plus') || kinder[i].classList.contains('hs-laedt')) { continue; }
-			var r = endplatz(kinder[i]), rx = r.width * 0.2, ry = r.height * 0.2;
-			if (zieh.x > r.left + rx && zieh.x < r.left + r.width - rx && zieh.y > r.top + ry && zieh.y < r.top + r.height - ry) { return kinder[i]; }
-		}
-		return null;
-	}
-
 	function folgen() {
 		zieh.geist.style.transform = 'translate(' + (zieh.x - zieh.x0) + 'px,' + (zieh.y - zieh.y0) + 'px)';
 		// Mülleimer: Zeiger darüber (mit etwas Spielraum)
@@ -839,15 +830,13 @@
 			if (ueber) { gruppeZielLoesen(); return; }
 		}
 		if (zieh.karte) { gruppenFensterFolgen(); return; }
-		// Ziel nach den Endplätzen suchen, nicht mit elementFromPoint: Sonst gleitet ein gerade verschobenes Symbol
-		// während seiner Bewegung wieder unter den Zeiger und wird zurückgetauscht (Zappeln, Matthias 10.12.2026).
-		var ziel = zielUnterZeiger(leiste);
-		if (!ziel) { gruppeZielLoesen(); sortenVergessen(); return; }
-		// Mitte eines anderen Symbols (Gruppen werden nicht verschachtelt): kurz halten macht eine Gruppe daraus
-		var rz = endplatz(ziel);
-		var inMitte = !istGruppe(zieh.schluessel) && Math.abs(zieh.x - (rz.left + rz.width / 2)) < rz.width * 0.2 && Math.abs(zieh.y - (rz.top + rz.height / 2)) < rz.height * 0.2;
-		if (inMitte) {
-			sortenVergessen();
+		// Wie auf dem iPhone zählt die Mitte des gezogenen Symbols, nicht der Zeiger: Deckt es die Hälfte eines Nachbarn ab, rücken die
+		// anderen sofort nach (ohne Verweilzeit). Nur in der Mitte eines Symbols (±20 %) wartet es 0,45 s und macht daraus eine Gruppe.
+		// Gesucht wird nach den Endplätzen, nicht mit elementFromPoint: Sonst gleitet ein gerade verschobenes Symbol während seiner
+		// Bewegung wieder unter den Zeiger und wird zurückgetauscht (Zappeln, Matthias 10.12.2026).
+		var wahl = sortierWahl(leiste, !istGruppe(zieh.schluessel));
+		if (wahl.art === 'gruppe') {
+			var ziel = wahl.knoten;
 			if (zieh.gruppeZiel !== ziel && !zieh.gruppeTimer) {
 				zieh.gruppeTimer = setTimeout(function () {
 					zieh.gruppeTimer = null;
@@ -861,32 +850,42 @@
 			return;
 		}
 		gruppeZielLoesen();
-		if (!sortenFrei(ziel)) { return; }
+		if (wahl.art !== 'tausch') { return; }
 		var kinder = Array.prototype.slice.call(leiste.children);
-		var von = kinder.indexOf(zieh.link), nach = kinder.indexOf(ziel);
+		var von = kinder.indexOf(zieh.link), nach = kinder.indexOf(wahl.knoten);
 		nachruecken(leiste, function () {
-			leiste.insertBefore(zieh.link, nach > von ? ziel.nextSibling : ziel);
+			leiste.insertBefore(zieh.link, nach > von ? wahl.knoten.nextSibling : wahl.knoten);
 		});
 	}
 
-	// Wie auf dem iPhone sortiert erst um, wer kurz über einem Symbol verweilt; im Vorbeiziehen ändert sich nichts. Sonst würde
-	// beim Anfahren der Mitte (für eine Gruppe) schon am Rand getauscht.
-	function sortenVergessen() {
-		if (zieh.sortTimer) { clearTimeout(zieh.sortTimer); zieh.sortTimer = null; }
-		zieh.sortZiel = null;
-		zieh.sortFrei = null;
+	// Mitte des gezogenen Symbols auf dem Bildschirm (so, wie es unter dem Finger liegt)
+	function symbolMitte() {
+		return { x: zieh.x - zieh.dx + zieh.mw, y: zieh.y - zieh.dy + zieh.mh };
 	}
-	function sortenFrei(ziel) {
-		if (zieh.sortFrei === ziel) { zieh.sortFrei = null; zieh.sortZiel = null; return true; }
-		if (zieh.sortZiel !== ziel) {
-			if (zieh.sortTimer) { clearTimeout(zieh.sortTimer); }
-			zieh.sortZiel = ziel;
-			zieh.sortTimer = setTimeout(function () {
-				zieh.sortTimer = null;
-				if (zieh && zieh.sortZiel === ziel) { zieh.sortFrei = ziel; folgen(); }
-			}, 140);
-		}
-		return false;
+	function platzMitte(k) {
+		var r = endplatz(k), s = k.querySelector('.hs-symbol');
+		return { x: r.left + r.width / 2, y: r.top + (s ? s.offsetHeight : r.height) / 2, b: r.width, h: s ? s.offsetHeight : r.height };
+	}
+	// Entscheidet beim Ziehen: nichts, Tausch mit dem nächsten Platz oder Gruppe bilden (nur wenn gruppeErlaubt)
+	// Das Symbol, dessen Platz der Mitte am nächsten liegt, ist das Ziel; der eigene Platz (Lücke) zählt mit, dann passiert nichts.
+	function sortierWahl(behaelter, gruppeErlaubt) {
+		var m = symbolMitte(), best = null, bestD = Infinity, pb = null;
+		Array.prototype.forEach.call(behaelter.children, function (k) {
+			if (k.classList.contains('hs-plus') || k.classList.contains('hs-laedt')) { return; }
+			var p = platzMitte(k);
+			var d = Math.hypot((m.x - p.x) / p.b, (m.y - p.y) / (p.h * 1.4));
+			if (d < bestD) { bestD = d; best = k; pb = p; }
+		});
+		if (!best || bestD > 1.1 || best === zieh.link) { return { art: 'nichts' }; }
+		var pe = platzMitte(zieh.link);
+		var ox = m.x - pb.x, oy = m.y - pb.y;
+		// Gruppe: Mitte des Ziels (Gruppen verschachteln nicht, ein Symbol kann aber in eine Gruppe)
+		if (gruppeErlaubt && Math.abs(ox) < pb.b * 0.2 && Math.abs(oy) < pb.h * 0.2) { return { art: 'gruppe', knoten: best }; }
+		// Tausch: Die Mitte liegt schon hinter der Mitte des Ziels, vom eigenen Platz aus gesehen
+		var ux = pb.x - pe.x, uy = pb.y - pe.y, l = Math.hypot(ux, uy) || 1;
+		var hinter = (ox * ux + oy * uy) / l;
+		var schwelle = gruppeErlaubt ? pb.b * 0.2 : 0;   // im Gruppenfenster gibt es keine Mitte für Gruppen: sofort hinter der Mitte
+		return hinter > schwelle || (!gruppeErlaubt && hinter > 0) ? { art: 'tausch', knoten: best } : { art: 'warten', knoten: best };
 	}
 
 	// Aus einem Gruppenfenster gezogen: innen umsortieren, außerhalb die Gruppe verlassen
@@ -895,13 +894,12 @@
 		var drin = zieh.x >= kr.left && zieh.x <= kr.right && zieh.y >= kr.top && zieh.y <= kr.bottom;
 		if (!drin) { ausGruppeZiehen(); return; }
 		var raster = zieh.karte.querySelector('.hs-karte-apps');
-		var ziel = zielUnterZeiger(raster);
-		if (!ziel) { sortenVergessen(); return; }
-		if (!sortenFrei(ziel)) { return; }
+		var wahl = sortierWahl(raster, false);
+		if (wahl.art !== 'tausch') { return; }
 		var kinder = Array.prototype.slice.call(raster.children);
-		var von = kinder.indexOf(zieh.link), nach = kinder.indexOf(ziel);
+		var von = kinder.indexOf(zieh.link), nach = kinder.indexOf(wahl.knoten);
 		nachruecken(raster, function () {
-			raster.insertBefore(zieh.link, nach > von ? ziel.nextSibling : ziel);
+			raster.insertBefore(zieh.link, nach > von ? wahl.knoten.nextSibling : wahl.knoten);
 		});
 	}
 
@@ -945,7 +943,6 @@
 		document.removeEventListener('pointerup', ziehEnde);
 		document.removeEventListener('pointercancel', ziehAbbruch);
 		if (zieh && zieh.timer) { clearTimeout(zieh.timer); }
-		if (zieh && zieh.sortTimer) { clearTimeout(zieh.sortTimer); }
 	}
 
 	function geistWeg(z, schrumpfen) {
@@ -1398,6 +1395,13 @@
 		if (!apps.length) { return false; }
 		var faehig = startdaten('moeglichkeiten');
 		if (faehig) { moeglich = { eurooffice: !!faehig.eurooffice, whiteboard: !!faehig.whiteboard }; }
+		// Intro: Beim Klick auf „Cloud“ in der Kopfleiste (Cookie hs_intro passt zur Sitzung) fällt das Logo weg, nur die Fläche in
+		// Hintergrundfarbe blendet aus, sobald alles da ist. Das Cookie hält 30 Minuten und verlängert sich bei jedem Aufruf.
+		var intro = startdaten('intro');
+		if (intro && intro.aus) { INTRO_MS = 0; }
+		if (intro && intro.marke) {
+			document.cookie = 'hs_intro=' + intro.marke + '; path=/; max-age=1800; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+		}
 		var s = startdaten('store');
 		if (s) { store = { ids: Array.isArray(s.ids) ? s.ids : [], admin: !!s.admin, verwaltung: String(s.verwaltung || '') }; }
 		modellBauen(apps);

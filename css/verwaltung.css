@@ -17,3 +17,15 @@
 #heimstart-verwaltung .hs-verw-name { font-weight: 600; }
 #heimstart-verwaltung .hs-verw-marke { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--color-background-dark); color: var(--color-text-maxcontrast); font-size: 12px; font-weight: 400; }
 #heimstart-verwaltung .hs-verw-info { color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-verwaltung .hs-verw-abschnitt { margin: 0; font-size: 16px; font-weight: 700; }
+#heimstart-verwaltung .hs-verw-abstand { margin-top: 28px; }
+#heimstart-verwaltung .hs-verw-haken { flex: none; width: 16px; text-align: center; color: var(--color-success-text, #2d7b41); font-weight: 700; }
+#heimstart-verwaltung .hs-verw-marke.hs-verw-wartet { background: color-mix(in srgb, var(--color-warning, #eca700) 22%, transparent); }
+#heimstart-verwaltung div.hs-verw-label { cursor: default; }
+#heimstart-verwaltung .hs-verw-abstand2 { margin-top: 40px; }
+#heimstart-verwaltung .hs-verw-feld { display: flex; flex-direction: column; gap: 4px; max-width: 460px; margin: 12px 0; }
+#heimstart-verwaltung .hs-verw-feldname { font-weight: 600; }
+#heimstart-verwaltung .hs-verw-feld input { width: 100%; margin: 0; }
+#heimstart-verwaltung .hs-verw-knoepfe { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+#heimstart-verwaltung .hs-verw-ausgabe { color: var(--color-text-maxcontrast); }
+#heimstart-verwaltung .hs-verw-ausgabe.hs-verw-fehler { color: var(--color-error-text, #c00); }

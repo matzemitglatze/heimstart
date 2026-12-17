@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace OCA\Heimstart\Listeners;
 
 use OCA\Heimstart\AppInfo\Application;
+use OCA\Heimstart\Service\Assistent;
 use OCA\Heimstart\Service\Freigabe;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
+use OCP\AppFramework\Http\TemplateResponse;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\App\IAppManager;
@@ -14,6 +16,8 @@ use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IInitialStateService;
+use OCP\IRequest;
+use OCP\ISession;
 use OCP\IURLGenerator;
 use OCP\IUserSession;
 use OCP\Server;
@@ -31,13 +35,23 @@ class BeforeTemplateRenderedListener implements IEventListener {
 		if (!$event instanceof BeforeTemplateRenderedEvent) {
 			return;
 		}
+		$this->chatEinbinden($event);
 		if ($event->getResponse()->getApp() !== 'dashboard') {
 			return;
 		}
 
 		// Startseite: Begrüßung, Assistent in der Mitte, darunter die Apps (Kalender, Talk, Dateien …)
 		Util::addStyle(Application::APP_ID, 'apps');
-		$this->introEinbinden();
+		// Das Logo-Intro läuft nur beim Ankommen (Anmeldung, neue Sitzung, mehr als 30 Minuten Pause), nicht beim Klick auf „Cloud“
+		// in der Kopfleiste (17.12.2026, Matthias). Nextcloud schickt keinen Referer, darum merkt sich ein Cookie, das an die
+		// Sitzung gebunden ist, dass das Intro schon lief (apps.js setzt es bei jedem Aufruf der Startseite, 30 Minuten gleitend).
+		$intro = $this->introEntscheidung();
+		if ($intro['aus']) {
+			Util::addHeader('style', [], 'body::before{background-image:none !important}');   // nur die Fläche in Hintergrundfarbe, kein Logo
+		} else {
+			$this->introEinbinden();
+		}
+		Server::get(IInitialStateService::class)->provideInitialState(Application::APP_ID, 'intro', $intro);
 		Util::addScript(Application::APP_ID, 'apps');
 		// Chat-Leiste über den Apps (Talk-Gespräch mit dem Assistenten; ohne Gespräch bleibt sie weg).
 		// Konto und Name des Assistenten aus der App-Einstellung (assistent_konto, assistent_name),
@@ -108,6 +122,51 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			// nie die Startseite wegen der App-Liste brechen
 		}
 		return $zustand;
+	}
+
+	/**
+	 * KI-Chat in der Kopfleiste (17.12.2026): auf jeder Seite mit Kopfleiste, aber nur, wenn der Administrator den Assistenten
+	 * eingetragen hat (chat_url und chat_token); sonst bleibt alles wie es war, auch die Glocke der Benachrichtigungen.
+	 */
+	private function chatEinbinden(BeforeTemplateRenderedEvent $event): void {
+		try {
+			if (!$event->isLoggedIn() || $event->getResponse()->getRenderAs() !== TemplateResponse::RENDER_AS_USER) {
+				return;
+			}
+			if (!Server::get(Assistent::class)->konfiguriert()) {
+				return;
+			}
+			$konfig = Server::get(IAppConfig::class);
+			$name = 'Assistent';
+			try {
+				$name = $konfig->getValueString(Application::APP_ID, 'assistent_name', 'Assistent') ?: 'Assistent';
+			} catch (\Throwable $e) {
+				// Vorgabe
+			}
+			Server::get(IInitialStateService::class)->provideInitialState(Application::APP_ID, 'chat', [
+				'name' => $name,
+				'tageAktiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_aktiv', 30),
+				'tageArchiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_archiv', 90),
+			]);
+			Util::addStyle(Application::APP_ID, 'chat');
+			Util::addScript(Application::APP_ID, 'chat');
+		} catch (\Throwable $e) {
+			// nie eine Seite wegen des Chats brechen
+		}
+	}
+
+	/**
+	 * @return array{marke: string, aus: bool} marke: Kennzeichen der Sitzung (Wert des Cookies hs_intro); aus: Intro überspringen
+	 */
+	private function introEntscheidung(): array {
+		try {
+			$kennung = Server::get(ISession::class)->getId();
+			$marke = substr(hash_hmac('sha256', $kennung, Server::get(IConfig::class)->getSystemValueString('secret', '')), 0, 20);
+			$cookie = Server::get(IRequest::class)->getCookie('hs_intro');
+			return ['marke' => $marke, 'aus' => is_string($cookie) && hash_equals($marke, $cookie)];
+		} catch (\Throwable $e) {
+			return ['marke' => '', 'aus' => false];
+		}
 	}
 
 	/**
