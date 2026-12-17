@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace OCA\Heimstart\Controller;
 
 use OCA\Heimstart\Service\Freigabe;
+use OCA\Heimstart\Service\Symbole;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
+use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
+use OCP\AppFramework\Http\DataDisplayResponse;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\AppFramework\Http\EmptyContentSecurityPolicy;
+use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use OCP\IURLGenerator;
 use OCP\IUserSession;
 use OCP\L10N\IFactory;
 use OCP\Lock\ILockingProvider;
@@ -34,6 +40,8 @@ class StoreController extends Controller {
 		string $appName,
 		IRequest $request,
 		private Freigabe $freigabe,
+		private Symbole $symbole,
+		private IURLGenerator $urls,
 		private IAppManager $appManager,
 		private IUserSession $session,
 		private IFactory $sprachen,
@@ -53,7 +61,9 @@ class StoreController extends Controller {
 		try {
 			foreach ($this->storeApps() as $app) {
 				if (in_array($app['id'], $gesucht, true)) {
-					$apps[] = $this->kurz($app);
+					$zeile = $this->kurz($app);
+					$zeile['icon'] = $this->urls->linkToRoute('heimstart.store.icon', ['app' => $app['id']]);
+					$apps[] = $zeile;
 				}
 			}
 		} catch (\Throwable $e) {
@@ -111,6 +121,41 @@ class StoreController extends Controller {
 			$sperre->releaseLock($sperrName, ILockingProvider::LOCK_EXCLUSIVE);
 		}
 		return new DataResponse(['ok' => true, 'eintrag' => $this->eintrag($kennung)]);
+	}
+
+	/**
+	 * Das Symbol einer freigegebenen App als Bild (aus ihrem Release-Archiv, siehe Symbole.php); 404, wenn es keins gibt. Nur
+	 * freigegebene Apps, damit niemand beliebige Archive laden lassen kann.
+	 */
+	#[NoAdminRequired]
+	#[NoCSRFRequired]
+	#[UserRateLimit(limit: 120, period: 600)]
+	public function icon(string $app): Response {
+		if ($this->session->getUser() === null) {
+			return new DataResponse(['fehler' => 'nicht_angemeldet'], Http::STATUS_UNAUTHORIZED);
+		}
+		$kennung = strtolower($app);
+		if (!Freigabe::gueltig($kennung) || !$this->freigabe->istFreigegeben($kennung)) {
+			return new DataResponse([], Http::STATUS_NOT_FOUND);
+		}
+		$svg = null;
+		try {
+			foreach ($this->storeApps() as $eintrag) {
+				if ($eintrag['id'] === $kennung) {
+					$svg = $this->symbole->holen($eintrag);
+					break;
+				}
+			}
+		} catch (\Throwable $e) {
+			$this->logger->info('heimstart: Symbol von "' . $kennung . '" nicht lesbar', ['exception' => $e]);
+		}
+		if ($svg === null) {
+			return new DataResponse([], Http::STATUS_NOT_FOUND);
+		}
+		$antwort = new DataDisplayResponse($svg, Http::STATUS_OK, ['Content-Type' => 'image/svg+xml']);
+		$antwort->setContentSecurityPolicy(new EmptyContentSecurityPolicy());   // „default-src 'none'“: kein Skript, selbst bei direktem Aufruf
+		$antwort->cacheFor(3600);
+		return $antwort;
 	}
 
 	/** Nur Administrator: alle Apps des Stores für die Verwaltungsseite, dazu die Freigaben */

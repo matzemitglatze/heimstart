@@ -739,9 +739,10 @@ body.hs-bearbeiten #app-dashboard .hs-plus:hover { opacity: 0; }
 .hs-store-frei:hover { text-decoration: underline; }
 .hs-buchstabe { font-size: calc(var(--hs-sym) * 0.44); font-weight: 600; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
 .hs-klein .hs-buchstabe { font-size: 26px; }
+.hs-symbol.hs-klein .hs-glyphe { width: 30px; height: 30px; }
 /* Das Symbol einer App, die gerade geladen wird: abgedunkelt mit drehendem Ring */
 .hs-app.hs-laedt .hs-symbol { filter: saturate(0.4) brightness(0.92); }
-.hs-app.hs-laedt .hs-buchstabe { opacity: 0.45; }
+.hs-app.hs-laedt .hs-buchstabe, .hs-app.hs-laedt .hs-glyphe { opacity: 0.45; }
 .hs-ring {
   position: absolute;
   top: 50%;

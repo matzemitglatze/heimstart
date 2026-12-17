@@ -16,7 +16,7 @@ Außerdem bringt sie die Schrift **Quicksand** mit (OFL), die ein eigenes Theme 
 | `lib/Listeners/BeforeTemplateRenderedListener.php` | hängt Skripte und Stile **nur** auf der Dashboard-Seite ein und gibt Konto, Name des Assistenten, die Einrichtung des Kontos und die freigegebenen Apps weiter |
 | `js/apps.js`, `css/apps.css` | Aufbau der Startseite: bunte App-Symbole aus der Navigation (Initial State `core/apps`), Bearbeitungsmodus, Gruppen, Menü, Fenster „Hinzufügen“ mit „Neue Apps“. Die Reihenfolge der echten Apps landet in der Nutzer-Einstellung `core/apporder` |
 | `appinfo/routes.php`, `lib/Controller/LayoutController.php` | `POST /apps/heimstart/layout`: speichert je Konto die Einrichtung der Startseite (Nutzer-Einstellung `heimstart/layout`, JSON); die Standard-Schnittstelle der Nextcloud nimmt für fremde Apps nichts an (HTTP 400) |
-| `lib/Controller/StoreController.php`, `lib/Service/Freigabe.php` | Neue Apps laden: Liste der freigegebenen Apps, Installieren (nur freigegebene), Freigaben pflegen (nur Administrator) |
+| `lib/Controller/StoreController.php`, `lib/Service/Freigabe.php`, `lib/Service/Symbole.php` | Neue Apps laden: Liste der freigegebenen Apps, Installieren (nur freigegebene), Symbole aus dem Release-Archiv, Freigaben pflegen (nur Administrator) |
 | `lib/Settings/`, `templates/verwaltung.php`, `js/verwaltung.js`, `css/verwaltung.css` | Verwaltungsseite „Heimstart“: der Administrator gibt Apps aus dem App-Store zum Laden frei |
 | `js/kichat.js`, `css/kichat.css` | Chat-Leiste: Fenster in das Talk-Einzelgespräch mit dem Konto des Assistenten. Erscheint nur, wenn es das Gespräch gibt |
 | `fonts/` | Quicksand als variable Schrift (Gewicht 300–700, Latein und Latein erweitert), Lizenz [OFL](fonts/OFL.txt) |
@@ -74,7 +74,14 @@ abgedunkeltes Symbol mit drehendem Ring; ist die App installiert, springt es auf
   Eine App, die nur für bestimmte Gruppen eingeschaltet ist, wird nicht angefasst (die Gruppenbeschränkung bleibt).
   Die Verwaltungs-Aufrufe (`/store/alle`, `/store/freigabe`) verlangen ein Administrator-Konto.
 - **Voraussetzung:** App-Store nicht abgeschaltet (`appstoreenabled`) und ein beschreibbarer App-Ordner (`custom_apps`); sonst bleibt der
-  Reiter leer. Der Store liefert keine Symbole, bis zur Installation steht darum der Anfangsbuchstabe auf dem Farbverlauf.
+  Reiter leer.
+- **Symbole vor der Installation (0.7.1):** Die Liste des App-Stores hat kein Symbolfeld (geprüft an allen 1005 Apps), auch die App-Verwaltung der Nextcloud
+  zeigt dort nur Bildschirmfotos. Das Symbol steckt aber im Release-Archiv jeder App (`appinfo/info.xml` verweist in `<navigations><navigation><icon>` auf eine Datei
+  in `img/`). `lib/Service/Symbole.php` lädt das Archiv einer **freigegebenen** App einmal, liest nur diese eine SVG-Datei heraus (das Archiv wird nicht entpackt,
+  höchstens 40 MB, Adresse nur aus dem Store, lokale Ziele sperrt die Nextcloud) und merkt sie im App-Datenordner (`heimstart/icons`, je App und Version).
+  Ausgeliefert wird sie über `GET /apps/heimstart/store/icon/<app>` (nur freigegebene Apps, sonst 404) mit Skript-Sperre; Dateien mit Skripten, Ereignisattributen oder
+  eingebetteten Objekten werden verworfen. Das erste Mal dauert es ein paar Sekunden (Notes: 3,5 s, Deck: 4,3 s, Home: 0,9 s gemessen), bis dahin und wenn die App kein
+  lesbares Symbol hat, steht der Anfangsbuchstabe auf dem Farbverlauf. Nach der Installation kommt das Symbol aus der Navigation der Nextcloud wie bei jeder App.
 - Gemessen am 17.12.2026 (Testmandant, Nextcloud 35.0.3): Notes laden rund 14 s beim ersten Mal, 3 s mit bereits heruntergeladenem Archiv.
 
 ## Einrichten

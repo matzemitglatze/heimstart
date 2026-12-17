@@ -445,7 +445,14 @@
 		symbol.style.setProperty('--hs-grad', grad(k));
 		if (istInstall(k)) {
 			symbol.classList.add('hs-laedt-symbol');
-			symbol.appendChild(el('span', 'hs-buchstabe', buchstabe(name(k))));
+			var geladen = installierend[k.slice(2)];
+			if (geladen && geladen.icon) {
+				var gl2 = el('span', 'hs-glyphe');
+				gl2.style.setProperty('--hs-icon', 'url("' + geladen.icon + '")');
+				symbol.appendChild(gl2);
+			} else {
+				symbol.appendChild(el('span', 'hs-buchstabe', buchstabe(name(k))));
+			}
 			symbol.appendChild(el('span', 'hs-ring'));
 			return symbol;
 		}
@@ -1297,6 +1304,18 @@
 		sym.style.setProperty('--hs-grad', farbe(a.id));
 		sym.appendChild(el('span', 'hs-buchstabe', buchstabe(a.name)));
 		z.appendChild(sym);
+		// Das echte Symbol der App kommt vom Server (aus ihrem Archiv, dauert beim ersten Mal ein paar Sekunden); bis dahin der Buchstabe
+		if (a.icon) {
+			var bild = new Image();
+			bild.onload = function () {
+				a.iconDa = true;
+				sym.textContent = '';
+				var gl = el('span', 'hs-glyphe');
+				gl.style.setProperty('--hs-icon', 'url("' + a.icon + '")');
+				sym.appendChild(gl);
+			};
+			bild.src = a.icon;
+		}
 		var text = el('div', 'hs-store-text');
 		text.appendChild(el('div', 'hs-store-name', a.name));
 		if (a.summary) { text.appendChild(el('div', 'hs-store-info', a.summary)); }
@@ -1311,7 +1330,7 @@
 	// Auf der Startseite erscheint sofort ein abgedunkeltes Symbol mit Ring; ist die App da, springt es auf und wird zur App
 	function installieren(a) {
 		if (installierend[a.id]) { return; }
-		installierend[a.id] = { name: a.name };
+		installierend[a.id] = { name: a.name, icon: a.iconDa ? a.icon : null };
 		schliesseAnsicht();
 		leisteAbgleichen();
 		fetch(webwurzel() + '/apps/heimstart/store/installieren', {
