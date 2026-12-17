@@ -10,6 +10,11 @@ body {
   --hs-schatten: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
   --hs-schatten-hover: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 34px rgba(0, 0, 0, 0.09);
   --hs-kurve: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Größe der Symbole (Telefon: kleiner) und Federkurven; apps.js ersetzt die beiden Federn durch echte Schwingungen (linear(…)) */
+  --hs-sym: 72px;
+  --hs-rad: 16.5px;
+  --hs-feder: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --hs-feder-weich: cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-color-scheme: dark) {
   body:not([data-theme-light]):not([data-theme-light-highcontrast]) {
@@ -148,7 +153,7 @@ body.hs-bereit #app-dashboard > h2 { animation: hs-rein 0.9s var(--hs-kurve) bot
 }
 .hs-ki-platz { width: 100%; }
 
-/* ---------- Apps: bunte Symbole wie am Mac/iPhone ---------- */
+/* ---------- Apps: bunte Symbole, die sich wie auf dem iPhone verhalten (17.12.2026) ---------- */
 .hs-apps {
   display: flex;
   flex-wrap: wrap;
@@ -157,7 +162,9 @@ body.hs-bereit #app-dashboard > h2 { animation: hs-rein 0.9s var(--hs-kurve) bot
   margin: 68px 0 0;   /* 15.12.2026: mehr Luft zwischen Assistent und Symbolen (Matthias) */
   padding: 0;
 }
-#app-dashboard .hs-app {
+#app-dashboard .hs-app,
+.hs-karte .hs-app {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -171,8 +178,10 @@ body.hs-bereit #app-dashboard > h2 { animation: hs-rein 0.9s var(--hs-kurve) bot
   user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% calc(var(--hs-sym) / 2);   /* Drehpunkt = Mitte des Symbols (Flug aus dem Ordner, Aufpoppen) */
 }
-body.hs-bereit #app-dashboard .hs-app {
+/* Erstes Hereingleiten mit der Ladeanimation; später entstehende Symbole springen auf (apps.js, poppen) */
+body.hs-bereit #app-dashboard .hs-app.hs-erst {
   animation: hs-rein 0.7s var(--hs-kurve) both;
   animation-delay: calc(var(--i, 0) * 35ms + 150ms);
 }
@@ -180,16 +189,16 @@ body.hs-bereit #app-dashboard .hs-app {
   position: relative;
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 17px;
+  width: var(--hs-sym);
+  height: var(--hs-sym);
+  border-radius: var(--hs-rad);
   background: var(--hs-grad, #8e8e93);
   box-shadow:
     0 10px 22px rgba(20, 30, 70, 0.16),
     0 2px 5px rgba(20, 30, 70, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 -3px 8px rgba(0, 0, 0, 0.12);
-  transition: transform 0.35s var(--hs-kurve), box-shadow 0.35s ease;
+  transition: transform 0.5s var(--hs-feder), box-shadow 0.35s ease, filter 0.3s ease;
 }
 /* Glanzlicht oben */
 .hs-symbol::after {
@@ -201,8 +210,8 @@ body.hs-bereit #app-dashboard .hs-app {
   pointer-events: none;
 }
 .hs-glyphe {
-  width: 38px;
-  height: 38px;
+  width: calc(var(--hs-sym) * 0.53);
+  height: calc(var(--hs-sym) * 0.53);
   background: #fff;
   -webkit-mask: var(--hs-icon) center / contain no-repeat;
   mask: var(--hs-icon) center / contain no-repeat;
@@ -219,34 +228,143 @@ body.hs-bereit #app-dashboard .hs-app {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#app-dashboard .hs-app:hover .hs-symbol {
-  transform: translateY(-4px) scale(1.05);
-  box-shadow:
-    0 18px 34px rgba(20, 30, 70, 0.22),
-    0 3px 7px rgba(20, 30, 70, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -3px 8px rgba(0, 0, 0, 0.12);
+/* Mit der Maus (auf dem iPhone gibt es kein Darüberfahren): das Symbol hebt sich nur leise */
+@media (hover: hover) {
+  body:not(.hs-bearbeiten):not(.hs-ziehen) #app-dashboard .hs-app:hover:not(:active) .hs-symbol,
+  body:not(.hs-bearbeiten):not(.hs-ziehen) .hs-karte .hs-app:hover:not(:active) .hs-symbol {
+    transform: scale(1.07);
+    box-shadow:
+      0 16px 30px rgba(20, 30, 70, 0.22),
+      0 3px 7px rgba(20, 30, 70, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.12);
+  }
 }
-#app-dashboard .hs-app:active .hs-symbol { transform: scale(0.94); transition-duration: 0.12s; }
-#app-dashboard .hs-app:focus-visible { outline: none; }
-#app-dashboard .hs-app:focus-visible .hs-symbol { outline: 2px solid var(--hs-akzent); outline-offset: 3px; }
+/* Drücken: das Symbol sinkt ein und wird dunkler wie auf dem iPhone, beim Loslassen federt es zurück */
+#app-dashboard .hs-app:active .hs-symbol,
+.hs-karte .hs-app:active .hs-symbol {
+  transform: scale(0.89);
+  filter: brightness(0.78);
+  transition-duration: 0.09s, 0.09s, 0.09s;
+  transition-timing-function: ease-out;
+}
+#app-dashboard .hs-app:focus-visible,
+.hs-karte .hs-app:focus-visible { outline: none; }
+#app-dashboard .hs-app:focus-visible .hs-symbol,
+.hs-karte .hs-app:focus-visible .hs-symbol { outline: 2px solid var(--hs-akzent); outline-offset: 3px; }
+
+/* ---------- Bearbeitungsmodus: alles wackelt, „−“ an der Ecke, oben „+“ und „Fertig“ ---------- */
+body.hs-bearbeiten :is(.hs-apps, .hs-gruppenkarte) .hs-app:not(.hs-platz):not(.hs-plus):not(.hs-laedt) :is(.hs-symbol, .hs-name) {
+  animation: hs-wackeln-1 var(--hs-wd, 0.26s) ease-in-out var(--hs-wv, 0s) infinite alternate;
+}
+body.hs-bearbeiten :is(.hs-apps, .hs-gruppenkarte) .hs-app.hs-w2:not(.hs-platz):not(.hs-plus):not(.hs-laedt) :is(.hs-symbol, .hs-name) {
+  animation-name: hs-wackeln-2;
+}
+@keyframes hs-wackeln-1 {
+  from { transform: rotate(-1.9deg) translate(-0.4px, 0.4px); }
+  to   { transform: rotate(1.9deg) translate(0.4px, -0.4px); }
+}
+@keyframes hs-wackeln-2 {
+  from { transform: rotate(1.7deg) translate(0.4px, 0.3px); }
+  to   { transform: rotate(-1.7deg) translate(-0.4px, -0.3px); }
+}
+body.hs-bearbeiten :is(.hs-apps, .hs-gruppenkarte) .hs-app { touch-action: none; }
+.hs-minus {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: rgba(62, 62, 66, 0.92);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px rgba(255, 255, 255, 0.28);
+  transform: scale(0);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.5s var(--hs-feder), opacity 0.18s ease;
+}
+.hs-minus::before { content: ""; position: absolute; inset: -3px; }   /* etwas größere Trefferfläche für den Finger, aber nicht bis in die Symbolmitte */
+.hs-minus-glyphe {
+  width: 15px;
+  height: 15px;
+  background: #fff;
+  -webkit-mask: var(--hs-icon) center / contain no-repeat;
+  mask: var(--hs-icon) center / contain no-repeat;
+}
+body.hs-bearbeiten :is(.hs-apps, .hs-gruppenkarte) .hs-app:not(.hs-platz) .hs-minus {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: calc(var(--i, 0) * 12ms);
+}
+body.hs-bearbeiten :is(.hs-apps, .hs-gruppenkarte) .hs-app:not(.hs-platz) .hs-minus:active { transform: scale(0.85); transition-delay: 0s; transition-duration: 0.08s; }
+/* Das „+“ hinter den Symbolen macht dem „+“ oben Platz */
+#app-dashboard .hs-plus { transition: opacity 0.25s ease, transform 0.45s var(--hs-feder); }
+body.hs-bearbeiten #app-dashboard .hs-plus { opacity: 0; transform: scale(0.7); pointer-events: none; }
+
+.hs-werkzeug {
+  position: fixed;
+  z-index: 1900;
+  left: 0;
+  right: 0;
+  top: calc(var(--header-height, 50px) + 12px);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right));
+  opacity: 0;
+  transform: translateY(-16px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.5s var(--hs-feder);
+}
+body.hs-bearbeiten .hs-werkzeug { opacity: 1; transform: none; }
+body.hs-bearbeiten .hs-werkzeug > * { pointer-events: auto; }
+.hs-werkzeug .hs-rund, .hs-werkzeug .hs-pille {
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 0;
+  border: 0;
+  height: 40px;
+  color: var(--hs-text);
+  background: color-mix(in srgb, var(--hs-flaeche) 76%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--hs-schatten), 0 0 0 1px var(--hs-rand);
+  cursor: pointer;
+  transition: transform 0.4s var(--hs-feder), filter 0.2s ease;
+}
+.hs-werkzeug .hs-rund { display: grid; place-items: center; width: 40px; padding: 0; border-radius: 50%; }
+.hs-werkzeug .hs-pille { padding: 0 22px; border-radius: 20px; font: inherit; font-size: 15px; font-weight: 700; }
+.hs-werkzeug .hs-rund:hover, .hs-werkzeug .hs-pille:hover { background: color-mix(in srgb, var(--hs-flaeche) 76%, transparent); }
+.hs-werkzeug .hs-rund:active, .hs-werkzeug .hs-pille:active { transform: scale(0.92); filter: brightness(0.85); transition-duration: 0.08s; }
+.hs-rund-glyphe {
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--hs-icon) center / contain no-repeat;
+  mask: var(--hs-icon) center / contain no-repeat;
+}
+.hs-werkzeug .hs-rund:focus-visible, .hs-werkzeug .hs-pille:focus-visible { outline: 2px solid var(--hs-akzent); outline-offset: 2px; }
 
 /* ---------- Verschieben ---------- */
-/* Der leere Platz, an dem die gezogene App landen wird */
-#app-dashboard .hs-app.hs-platz .hs-symbol {
+/* Der leere Platz, an dem das gezogene Symbol landen wird */
+#app-dashboard .hs-app.hs-platz .hs-symbol,
+.hs-karte .hs-app.hs-platz .hs-symbol {
   background: rgba(127, 127, 127, 0.14);
   box-shadow: inset 0 0 0 1.5px rgba(127, 127, 127, 0.22);
   transform: none;
 }
-#app-dashboard .hs-app.hs-platz .hs-symbol::after,
-#app-dashboard .hs-app.hs-platz .hs-glyphe,
-#app-dashboard .hs-app.hs-platz .hs-name { opacity: 0; }
+.hs-app.hs-platz .hs-symbol::after,
+.hs-app.hs-platz .hs-symbol > *,
+.hs-app.hs-platz .hs-name { opacity: 0; }
 body.hs-ziehen,
 body.hs-ziehen * { cursor: grabbing !important; }
-body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
 
-/* Die App unter dem Finger/Mauszeiger */
-.hs-geist {
+/* Das Symbol unter dem Finger/Mauszeiger: gehoben, mit großem Schatten */
+.hs-geist,
+.hs-weg {
   position: fixed;
   z-index: 10000;
   display: flex;
@@ -254,43 +372,25 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
   align-items: center;
   gap: 10px;
   pointer-events: none;
-  will-change: transform;
 }
-.hs-geist .hs-symbol {
-  transition: transform 0.22s var(--hs-kurve), box-shadow 0.22s ease;
-}
+.hs-geist { will-change: transform; }
+.hs-geist .hs-minus { display: none; }
+.hs-geist .hs-symbol { transition: transform 0.4s var(--hs-feder), box-shadow 0.25s ease; }
 .hs-geist.ist-gehoben .hs-symbol {
-  transform: scale(1.12);
+  transform: scale(1.14);
   box-shadow:
-    0 26px 48px rgba(20, 30, 70, 0.30),
+    0 28px 50px rgba(20, 30, 70, 0.32),
     0 4px 10px rgba(20, 30, 70, 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.5),
     inset 0 -3px 8px rgba(0, 0, 0, 0.12);
 }
 .hs-geist.ist-gehoben .hs-name { opacity: 0.85; }
-.hs-geist.ist-landet { transition: transform 0.25s var(--hs-kurve); }
+.hs-geist.ist-landet { transition: transform 0.32s var(--hs-feder-weich); }
+/* Über dem Ziel einer neuen Gruppe schrumpft das Symbol, wie der Ordner es aufnimmt */
+.hs-geist.hs-geist-ziel.ist-gehoben .hs-symbol { transform: scale(0.6); }
+.hs-geist .hs-name { transition: opacity 0.2s ease; }
 
-@keyframes hs-rein {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: none; }
-}
-
-@media (max-width: 600px) {
-  body.hs-aktiv #app-dashboard { padding: 3vh 12px 8vh; }
-  .hs-apps { gap: 22px 4px; margin-top: 52px; }
-  #app-dashboard .hs-app { width: 23%; }
-  .hs-symbol { width: 62px; height: 62px; border-radius: 15px; }
-  .hs-glyphe { width: 32px; height: 32px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body.hs-bereit #app-dashboard > h2, body.hs-bereit #app-dashboard .hs-app { animation: none; }
-  body::after { animation: hs-lade-weg 0.35s ease 8s forwards; box-shadow: 15px 0 0 -1.5px var(--hs-punkt-an), 35px 0 0 -1.5px var(--hs-punkt-an), 55px 0 0 -1.5px var(--hs-punkt-an); }
-  .hs-symbol, .hs-geist .hs-symbol, .hs-geist.ist-landet { transition: none; }
-}
-
-/* ---------- Einrichten (15.12.2026): Mülleimer, Plus, Gruppen, Fenster ---------- */
-/* Mülleimer: erscheint unten in der Mitte, solange man ein Symbol zieht */
+/* ---------- „+“, Mülleimer, Gruppen ---------- */
 .hs-muell {
   position: fixed;
   left: 50%;
@@ -311,7 +411,7 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
   opacity: 0;
   transform: translate(-50%, 24px) scale(0.92);
   pointer-events: none;
-  transition: opacity 0.25s ease, transform 0.35s var(--hs-kurve), background 0.2s ease, color 0.2s ease;
+  transition: opacity 0.25s ease, transform 0.5s var(--hs-feder), background 0.2s ease, color 0.2s ease;
 }
 .hs-muell.hs-muell-da { opacity: 1; transform: translate(-50%, 0) scale(1); }
 .hs-muell.hs-muell-an { background: #ff3b30; color: #fff; transform: translate(-50%, -4px) scale(1.1); }
@@ -330,24 +430,24 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
 #app-dashboard .hs-plus .hs-symbol {
   background: transparent;
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--hs-leise) 38%, transparent);
-  border-radius: 17px;
 }
 #app-dashboard .hs-plus .hs-symbol::after { display: none; }
 #app-dashboard .hs-plus .hs-glyphe { background: var(--hs-leise); filter: none; width: 30px; height: 30px; }
 #app-dashboard .hs-plus .hs-name { color: var(--hs-leise); }
-#app-dashboard .hs-plus { opacity: 0.55; transition: opacity 0.2s ease; }
+#app-dashboard .hs-plus { opacity: 0.55; }
 #app-dashboard .hs-plus:hover, #app-dashboard .hs-plus:focus-visible { opacity: 1; }
+body.hs-bearbeiten #app-dashboard .hs-plus:hover { opacity: 0; }
 
-/* Gruppe: eine matte Kachel mit bis zu vier kleinen Symbolen (wie ein Ordner auf dem iPhone) */
+/* Gruppe: ein milchiger Ordner mit bis zu neun Mini-Symbolen in 3 × 3 (wie auf dem iPhone) */
 .hs-symbol.hs-gruppensymbol {
   display: grid;
   place-items: stretch;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 5px;
-  padding: 9px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: calc(var(--hs-sym) * 0.05);
+  padding: calc(var(--hs-sym) * 0.105);
   box-sizing: border-box;
-  background: color-mix(in srgb, var(--hs-leise) 26%, var(--hs-flaeche));
+  background: color-mix(in srgb, var(--hs-leise) 24%, var(--hs-flaeche));
   box-shadow:
     0 10px 22px rgba(20, 30, 70, 0.14),
     0 2px 5px rgba(20, 30, 70, 0.10),
@@ -357,25 +457,41 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
 .hs-mini {
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: calc(var(--hs-sym) * 0.062);
   background: var(--hs-grad, #8e8e93);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .hs-mini-glyphe {
-  width: 62%;
-  height: 62%;
+  width: 66%;
+  height: 66%;
   background: #fff;
   -webkit-mask: var(--hs-icon) center / contain no-repeat;
   mask: var(--hs-icon) center / contain no-repeat;
 }
-/* Ziel beim Ziehen: Das gezogene Symbol liegt auf der Mitte, nach kurzem Halten entsteht die Gruppe */
-#app-dashboard .hs-app.hs-gruppieren .hs-symbol {
-  transform: scale(1.14);
-  outline: 3px solid var(--hs-akzent);
-  outline-offset: 3px;
+.hs-symbol.hs-ordner-offen { visibility: hidden; }
+/* Ziel beim Ziehen: Ein milchiges Feld wächst hinter dem Symbol, das Symbol schrumpft hinein; eine bestehende Gruppe bläht sich auf */
+#app-dashboard .hs-app::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--hs-sym) / 2);
+  left: 50%;
+  width: calc(var(--hs-sym) * 1.3);
+  height: calc(var(--hs-sym) * 1.3);
+  margin: calc(var(--hs-sym) * -0.65) 0 0 calc(var(--hs-sym) * -0.65);
+  border-radius: calc(var(--hs-rad) * 1.55);
+  background: color-mix(in srgb, var(--hs-leise) 26%, var(--hs-flaeche));
+  box-shadow: inset 0 0 0 1px var(--hs-rand);
+  opacity: 0;
+  transform: scale(0.55);
+  pointer-events: none;
+  transition: transform 0.5s var(--hs-feder), opacity 0.2s ease;
 }
+#app-dashboard .hs-app.hs-gruppieren::before { opacity: 1; transform: scale(1); }
+#app-dashboard .hs-app.hs-gruppieren:not(.hs-gruppe) .hs-symbol { transform: scale(0.6); }
+#app-dashboard .hs-app.hs-gruppieren.hs-gruppe::before { display: none; }
+#app-dashboard .hs-app.hs-gruppieren.hs-gruppe .hs-symbol { transform: scale(1.14); }
 
-/* Fenster (Gruppe öffnen, Symbole hinzufügen) */
+/* ---------- Fenster (Menü, Gruppe, Symbole hinzufügen) ---------- */
 .hs-ansicht {
   position: fixed;
   inset: 0;
@@ -383,25 +499,33 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
   display: grid;
   place-items: center;
   padding: 24px;
-  background: color-mix(in srgb, var(--hs-flaeche) 48%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
-  backdrop-filter: blur(18px) saturate(1.1);
-  opacity: 0;
-  transition: opacity 0.25s ease;
 }
-.hs-ansicht.hs-ansicht-da { opacity: 1; }
+/* Nur der Hintergrund blendet ein und aus, nicht das, was darauf liegt (sonst verschwindet das Fenster, bevor es im Ordner landet) */
+.hs-ansicht::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--hs-flaeche) 52%, transparent);
+  /* Nicht größer als 12 px: Unschärfe über der ganzen Seite kostet viel, mit 26 px fiel die Bildrate ohne Grafikkarte auf 8 pro Sekunde, mit 12 px nicht */
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+.hs-ansicht.hs-ansicht-da::before { opacity: 1; }
+/* Menü und Fenster „Hinzufügen“ blenden beim Schließen als Ganzes aus */
+.hs-ansicht.hs-ansicht-zu > :not(.hs-gruppenkarte) { opacity: 0; transition: opacity 0.2s ease; }
 .hs-karte {
+  position: relative;
   width: min(560px, 100%);
   max-height: calc(100vh - 80px);
   overflow: auto;
   padding: 26px 26px 30px;
+  box-sizing: border-box;
   border-radius: 30px;
   background: color-mix(in srgb, var(--hs-flaeche) 94%, transparent);
   box-shadow: 0 30px 80px rgba(20, 30, 70, 0.28), 0 0 0 1px var(--hs-rand);
-  transform: scale(0.94);
-  transition: transform 0.35s var(--hs-kurve);
 }
-.hs-ansicht-da .hs-karte { transform: none; }
 .hs-karte-titel, .hs-karte-name {
   display: block;
   width: 100%;
@@ -427,7 +551,7 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
   color: var(--hs-text) !important;
 }
 .hs-karte input.hs-karte-name:hover { background: rgba(127, 127, 127, 0.1) !important; }
-.hs-karte input.hs-karte-name:focus { outline: 2px solid var(--hs-akzent) !important; outline-offset: 0 !important; }
+.hs-karte input.hs-karte-name:focus { outline: 2px solid var(--hs-akzent) !important; outline-offset: 0 !important; background: rgba(127, 127, 127, 0.1) !important; }
 .hs-karte-apps {
   display: flex;
   flex-wrap: wrap;
@@ -435,21 +559,275 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
   gap: 24px 14px;
 }
 .hs-karte-leer { margin: 8px 0 0; text-align: center; color: var(--hs-leise); }
-.hs-karte .hs-app {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 92px;
-  color: var(--hs-text);
-  text-decoration: none;
-  border-radius: 18px;
-  cursor: pointer;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+.hs-bereich[hidden] { display: none !important; }
+
+/* Die geöffnete Gruppe: milchiges Glas, das aus dem Ordner wächst (Flug in apps.js, ordnerFlug) */
+.hs-gruppenansicht::before { background: color-mix(in srgb, var(--hs-flaeche) 40%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.25); backdrop-filter: blur(12px) saturate(1.25); }
+.hs-karte.hs-gruppenkarte {
+  width: min(392px, 100%);
+  max-height: none;
+  overflow: visible;
+  padding: 26px 22px 30px;
+  background: none;
+  box-shadow: none;
 }
-.hs-karte .hs-app:hover .hs-symbol { transform: translateY(-4px) scale(1.05); }
+.hs-glas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 30px;
+  transform-origin: 0 0;
+  background: color-mix(in srgb, var(--hs-leise) 24%, var(--hs-flaeche));   /* deckend: Unschärfe liefert schon der Hintergrund des Fensters */
+  box-shadow: 0 30px 80px rgba(20, 30, 70, 0.28), inset 0 0 0 1px var(--hs-rand);
+}
+.hs-gruppenkarte > :not(.hs-glas) { position: relative; z-index: 1; }
+.hs-gruppenkarte .hs-karte-apps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 92px));
+  justify-content: center;
+  gap: 24px 8px;
+  padding: 10px 0;
+  margin: -10px 0;
+}
+/* Mehr als neun Symbole: vier Spalten, das Raster rollt (während des Flugs aus dem Ordner bleibt es offen) */
+.hs-karte.hs-gruppenkarte.hs-gross { width: min(484px, 100%); }
+.hs-gruppenkarte .hs-karte-apps.hs-viele {
+  grid-template-columns: repeat(4, minmax(0, 92px));
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  padding: 12px 14px 30px;   /* Platz für die Schatten, die das Rollfeld sonst abschneidet */
+  margin: -12px -14px -30px;
+}
+.hs-gruppenkarte.hs-fliegt .hs-karte-apps { overflow: visible; }
+.hs-gruppenkarte .hs-karte-name { color: var(--hs-text); }
+.hs-panel { transform: none; }
+
+/* Menü beim Halten oder mit der rechten Maustaste (wie auf dem iPhone: Symbol gehoben, dahinter unscharf) */
+.hs-menueansicht::before { background: color-mix(in srgb, var(--hs-flaeche) 42%, transparent); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); }
+.hs-geist.hs-still { z-index: 1; }
+.hs-menue:focus { outline: none; }
+.hs-menue {
+  position: fixed;
+  z-index: 2;
+  width: 252px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--hs-flaeche) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+  backdrop-filter: blur(20px) saturate(1.7);
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.28), 0 0 0 0.5px var(--hs-rand);
+}
+.hs-ansicht .hs-menue-punkt {
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--hs-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.hs-ansicht .hs-menue-punkt + .hs-menue-punkt { border-top: 0.5px solid var(--hs-rand); }
+.hs-ansicht .hs-menue-punkt:hover, .hs-ansicht .hs-menue-punkt:focus-visible { outline: none; background: rgba(127, 127, 127, 0.16); }
+.hs-ansicht .hs-menue-punkt:active { background: rgba(127, 127, 127, 0.28); }
+.hs-ansicht .hs-menue-punkt.hs-rot { color: #ff3b30; }
+.hs-menue-glyphe {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  -webkit-mask: var(--hs-icon) center / contain no-repeat;
+  mask: var(--hs-icon) center / contain no-repeat;
+}
+
+/* ---------- Neue Apps aus dem App-Store (nur vom Administrator freigegebene) ---------- */
+.hs-segment {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  max-width: 320px;
+  margin: 0 auto 22px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(118, 118, 128, 0.16);
+}
+.hs-segment-daumen {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 2);
+  border-radius: 9px;
+  background: var(--hs-flaeche);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18), 0 0 0 0.5px var(--hs-rand);
+  transition: transform 0.5s var(--hs-feder);
+}
+.hs-ansicht .hs-segment-knopf {
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  border-radius: 9px;
+  position: relative;
+  z-index: 1;
+  padding: 7px 12px;
+  border: 0;
+  background: none;
+  color: var(--hs-leise);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.hs-ansicht .hs-segment-knopf:hover, .hs-ansicht .hs-segment-knopf:active { background: none; }
+.hs-ansicht .hs-segment-knopf.ist-an { color: var(--hs-text); }
+.hs-ansicht .hs-segment-knopf:focus-visible { outline: 2px solid var(--hs-akzent); outline-offset: -2px; border-radius: 9px; }
+.hs-store { display: flex; flex-direction: column; }
+.hs-store-zeile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 4px;
+  animation: hs-rein 0.5s var(--hs-kurve) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.hs-store-zeile + .hs-store-zeile { border-top: 0.5px solid var(--hs-rand); }
+.hs-symbol.hs-klein { flex: none; width: 56px; height: 56px; border-radius: 13px; }
+.hs-store-text { flex: 1; min-width: 0; }
+.hs-store-name { font-size: 16px; font-weight: 600; color: var(--hs-text); }
+.hs-store-info {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--hs-leise);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hs-ansicht .hs-laden {
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  padding: 7px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(10, 122, 255, 0.13);
+  color: #0a7aff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.4s var(--hs-feder), background 0.2s ease;
+}
+.hs-ansicht .hs-laden:hover { background: rgba(10, 122, 255, 0.22); }
+.hs-ansicht .hs-laden:active { transform: scale(0.9); transition-duration: 0.08s; }
+.hs-ansicht .hs-laden:focus-visible { outline: 2px solid var(--hs-akzent); outline-offset: 2px; }
+.hs-store-frei { display: block; margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--hs-akzent); text-decoration: none; }
+.hs-store-frei:hover { text-decoration: underline; }
+.hs-buchstabe { font-size: calc(var(--hs-sym) * 0.44); font-weight: 600; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.hs-klein .hs-buchstabe { font-size: 26px; }
+/* Das Symbol einer App, die gerade geladen wird: abgedunkelt mit drehendem Ring */
+.hs-app.hs-laedt .hs-symbol { filter: saturate(0.4) brightness(0.92); }
+.hs-app.hs-laedt .hs-buchstabe { opacity: 0.45; }
+.hs-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.32);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: hs-dreh 0.85s linear infinite;
+}
+@keyframes hs-dreh { to { transform: rotate(360deg); } }
+
+/* ---------- Öffnen einer App: das Symbol wächst zum ganzen Bild ---------- */
+.hs-start {
+  position: fixed;
+  z-index: 100002;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(20, 30, 70, 0.3);
+}
+.hs-start-glyphe {
+  width: calc(var(--hs-sym) * 0.53);
+  height: calc(var(--hs-sym) * 0.53);
+  background: #fff;
+  -webkit-mask: var(--hs-icon) center / contain no-repeat;
+  mask: var(--hs-icon) center / contain no-repeat;
+}
+
+/* Kurze Meldung oben */
+.hs-meldung {
+  position: fixed;
+  z-index: 100001;
+  top: calc(var(--header-height, 50px) + 14px);
+  left: 50%;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 12px 20px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--hs-flaeche) 86%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  color: var(--hs-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22), 0 0 0 0.5px var(--hs-rand);
+  opacity: 0;
+  transform: translate(-50%, -24px) scale(0.92);
+  transition: opacity 0.25s ease, transform 0.55s var(--hs-feder);
+  pointer-events: none;
+}
+.hs-meldung.hs-meldung-da { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+@keyframes hs-rein {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 600px) {
+  body { --hs-sym: 62px; --hs-rad: 14.2px; }
+  body.hs-aktiv #app-dashboard { padding: 3vh 12px 8vh; }
+  .hs-apps { gap: 22px 4px; margin-top: 52px; }
+  #app-dashboard .hs-app { width: 23%; }
+  .hs-karte { padding: 22px 16px 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.hs-bereit #app-dashboard > h2, body.hs-bereit #app-dashboard .hs-app.hs-erst { animation: none; }
+  body::after { animation: hs-lade-weg 0.35s ease 8s forwards; box-shadow: 15px 0 0 -1.5px var(--hs-punkt-an), 35px 0 0 -1.5px var(--hs-punkt-an), 55px 0 0 -1.5px var(--hs-punkt-an); }
+  .hs-symbol, .hs-geist .hs-symbol, .hs-geist.ist-landet, .hs-minus, .hs-segment-daumen, .hs-werkzeug, .hs-muell, .hs-meldung { transition: none; }
+  body.hs-bearbeiten :is(.hs-apps, .hs-gruppenkarte) .hs-app :is(.hs-symbol, .hs-name) { animation: none !important; }
+  .hs-ring { animation-duration: 2.4s; }
+}
+
+/* Wer Transparenz abgeschaltet hat (Betriebssystem), bekommt deckende Flächen ohne Unschärfe */
+@media (prefers-reduced-transparency: reduce) {
+  .hs-ansicht::before, .hs-menue, .hs-werkzeug .hs-rund, .hs-werkzeug .hs-pille, .hs-muell, .hs-meldung {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .hs-ansicht::before { background: color-mix(in srgb, var(--hs-flaeche) 86%, transparent) !important; }
+  .hs-menue, .hs-werkzeug .hs-rund, .hs-werkzeug .hs-pille, .hs-muell, .hs-meldung { background: var(--hs-flaeche) !important; }
+}
 
 /* Quelltext-Link (AGPL): muss da sein, soll aber kaum auffallen (Matthias, 10.12.2026): klein und blass, erst
    beim Darüberfahren oder mit der Tastatur deutlich */
@@ -475,10 +853,10 @@ body.hs-ziehen #app-dashboard .hs-app:hover .hs-symbol { transform: none; }
 #app-dashboard .hs-quelle:focus-visible { opacity: 1; text-decoration: underline; }
 
 /* ---------- Hoher Kontrast ---------- */
-body[data-theme-light-highcontrast] .hs-symbol { background: #000; box-shadow: none; }
+body[data-theme-light-highcontrast] .hs-symbol:not(.hs-gruppensymbol) { background: #000; box-shadow: none; }
 body[data-theme-light-highcontrast] .hs-symbol::after { display: none; }
 body[data-theme-light-highcontrast] .hs-glyphe { background: #fff; filter: none; }
-body[data-theme-dark-highcontrast] .hs-symbol { background: #fff; box-shadow: none; }
+body[data-theme-dark-highcontrast] .hs-symbol:not(.hs-gruppensymbol) { background: #fff; box-shadow: none; }
 body[data-theme-dark-highcontrast] .hs-symbol::after { display: none; }
 body[data-theme-dark-highcontrast] .hs-glyphe { background: #000; filter: none; }
 body[data-theme-light-highcontrast] { --hs-text: #000; --hs-leise: #000; --hs-akzent: #000; }

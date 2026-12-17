@@ -1,0 +1,19 @@
+/* Verwaltungsseite „Heimstart“ (js/verwaltung.js): Liste der Apps, die Konten selbst laden dürfen */
+#heimstart-verwaltung { max-width: 760px; }
+#heimstart-verwaltung .hs-verw-kopf { display: flex; align-items: center; gap: 16px; margin: 18px 0 8px; }
+#heimstart-verwaltung .hs-verw-suche { flex: 1; max-width: 420px; margin: 0; }
+#heimstart-verwaltung .hs-verw-zaehler { color: var(--color-text-maxcontrast); font-size: 13px; white-space: nowrap; }
+#heimstart-verwaltung .hs-verw-status { min-height: 1.4em; margin: 4px 0 8px; color: var(--color-text-maxcontrast); }
+#heimstart-verwaltung .hs-verw-status.hs-verw-fehler { color: var(--color-error-text, #c00); }
+#heimstart-verwaltung .hs-verw-liste { margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); overflow: hidden; }
+#heimstart-verwaltung .hs-verw-zeile + .hs-verw-zeile,
+#heimstart-verwaltung .hs-verw-leer { border-top: 1px solid var(--color-border); }
+#heimstart-verwaltung .hs-verw-leer { padding: 12px 16px; color: var(--color-text-maxcontrast); }
+#heimstart-verwaltung .hs-verw-liste > :first-child { border-top: 0; }
+#heimstart-verwaltung .hs-verw-label { display: flex; align-items: flex-start; gap: 12px; padding: 10px 16px; cursor: pointer; }
+#heimstart-verwaltung .hs-verw-label:hover { background: var(--color-background-hover); }
+#heimstart-verwaltung .hs-verw-label input { margin: 3px 0 0; flex: none; }
+#heimstart-verwaltung .hs-verw-text { display: flex; flex-direction: column; min-width: 0; }
+#heimstart-verwaltung .hs-verw-name { font-weight: 600; }
+#heimstart-verwaltung .hs-verw-marke { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--color-background-dark); color: var(--color-text-maxcontrast); font-size: 12px; font-weight: 400; }
+#heimstart-verwaltung .hs-verw-info { color: var(--color-text-maxcontrast); font-size: 13px; }

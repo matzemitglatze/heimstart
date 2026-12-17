@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace OCA\Heimstart\Listeners;
 
 use OCA\Heimstart\AppInfo\Application;
+use OCA\Heimstart\Service\Freigabe;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use OCP\IGroupManager;
 use OCP\IInitialStateService;
+use OCP\IURLGenerator;
 use OCP\IUserSession;
 use OCP\Server;
 use OCP\Util;
@@ -62,14 +65,14 @@ class BeforeTemplateRenderedListener implements IEventListener {
 	 */
 	private function einstellungenBereitstellen(): void {
 		$zustand = Server::get(IInitialStateService::class);
-		$layout = null;
+		$layout = false;   // false statt null: Nextcloud meldet für null „Invalid layout data“ im Protokoll
 		$moeglich = ['eurooffice' => false, 'whiteboard' => false];
 		try {
 			$nutzer = Server::get(IUserSession::class)->getUser();
 			if ($nutzer !== null) {
 				$roh = Server::get(IConfig::class)->getUserValue($nutzer->getUID(), Application::APP_ID, 'layout', '');
 				$daten = $roh !== '' ? json_decode($roh, true) : null;
-				$layout = is_array($daten) ? $daten : null;
+				$layout = is_array($daten) ? $daten : false;
 				$verwaltung = Server::get(IAppManager::class);
 				foreach (array_keys($moeglich) as $app) {
 					$moeglich[$app] = $verwaltung->isEnabledForUser($app, $nutzer);
@@ -80,6 +83,31 @@ class BeforeTemplateRenderedListener implements IEventListener {
 		}
 		$zustand->provideInitialState(Application::APP_ID, 'layout', $layout);
 		$zustand->provideInitialState(Application::APP_ID, 'moeglichkeiten', $moeglich);
+		$zustand->provideInitialState(Application::APP_ID, 'store', $this->storeZustand());
+	}
+
+	/**
+	 * Neue Apps laden (17.12.2026): welche vom Administrator freigegebenen Apps es noch nicht gibt (nur Kennungen, Namen holt
+	 * apps.js erst beim Öffnen des Fensters), ob das Konto Administrator ist und wohin die Verwaltungsseite zeigt.
+	 *
+	 * @return array{ids: list<string>, admin: bool, verwaltung: string}
+	 */
+	private function storeZustand(): array {
+		$zustand = ['ids' => [], 'admin' => false, 'verwaltung' => ''];
+		try {
+			$nutzer = Server::get(IUserSession::class)->getUser();
+			if ($nutzer === null) {
+				return $zustand;
+			}
+			$zustand['ids'] = Server::get(Freigabe::class)->installierbar();
+			$zustand['admin'] = Server::get(IGroupManager::class)->isAdmin($nutzer->getUID());
+			if ($zustand['admin']) {
+				$zustand['verwaltung'] = Server::get(IURLGenerator::class)->linkToRoute('settings.AdminSettings.index', ['section' => Application::APP_ID]);
+			}
+		} catch (\Throwable $e) {
+			// nie die Startseite wegen der App-Liste brechen
+		}
+		return $zustand;
 	}
 
 	/**
