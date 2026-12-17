@@ -4,7 +4,7 @@
 	<name>Heimstart</name>
 	<summary>Ruhige Startseite: Chat-Leiste zum Assistenten in der Mitte, darunter die Apps wie auf dem iPhone</summary>
 	<description>Ersetzt die Dashboard-Kacheln durch eine ruhige Startseite im Stil von somethingwithai.net: Begrüßung, Chat-Leiste zum Assistenten (Talk) in der Mitte, darunter die Apps. Die Symbole verhalten sich wie auf dem iPhone (Wackeln, Gruppen, Öffnen mit Zoom); freigegebene Apps aus dem App-Store lassen sich direkt laden. Dazu ein KI-Chat in der Kopfleiste mit Gesprächen, Archiv und der offenen Datei als Kontext. Bringt die Schrift Quicksand mit (OFL).</description>
-	<version>0.8.0</version>
+	<version>0.8.1</version>
 	<licence>agpl</licence>
 	<author homepage="https://www.somethingwithai.net">somethingwithai.net</author>
 	<namespace>Heimstart</namespace>

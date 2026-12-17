@@ -29,3 +29,10 @@
 #heimstart-verwaltung .hs-verw-knoepfe { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 #heimstart-verwaltung .hs-verw-ausgabe { color: var(--color-text-maxcontrast); }
 #heimstart-verwaltung .hs-verw-ausgabe.hs-verw-fehler { color: var(--color-error-text, #c00); }
+#heimstart-verwaltung .hs-verw-stand { margin: 12px 0; font-weight: 600; }
+#heimstart-verwaltung .hs-verw-stand.hs-verw-ok { color: var(--color-success-text, #2d7b41); }
+#heimstart-verwaltung .hs-verw-stand.hs-verw-offen { color: var(--color-warning-text, #8a6100); }
+#heimstart-verwaltung .hs-verw-befehl { margin-top: 14px; max-width: 760px; }
+#heimstart-verwaltung .hs-verw-pre { margin: 8px 0; padding: 12px 14px; border-radius: var(--border-radius-large, 12px); background: var(--color-background-dark); font-size: 13px; white-space: pre-wrap; word-break: break-all; user-select: all; }
+#heimstart-verwaltung .hs-verw-hand { margin-top: 18px; }
+#heimstart-verwaltung .hs-verw-hand summary { cursor: pointer; color: var(--color-text-maxcontrast); }

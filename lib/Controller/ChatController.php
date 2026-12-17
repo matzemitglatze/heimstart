@@ -216,6 +216,7 @@ class ChatController extends Controller {
 		return new DataResponse([
 			'url' => $this->assistent->url(),
 			'tokenGesetzt' => $this->assistent->tokenGesetzt(),
+			'verbunden' => $this->assistent->konfiguriert(),
 			'tageAktiv' => $this->config->getValueInt(Application::APP_ID, 'chat_tage_aktiv', 30),
 			'tageArchiv' => $this->config->getValueInt(Application::APP_ID, 'chat_tage_archiv', 90),
 		]);
