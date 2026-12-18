@@ -174,8 +174,10 @@ da ist (höchstens 8 Runden, 6 Werkzeuge je Runde, 9 Minuten; in der letzten Run
 
 - OpenClaw sagt selbst: ein Gateway ist **eine vertraute Grenze, keine Grenze zwischen fremden Nutzern** (belegt, Sicherheits-Doku von OpenClaw). Das Token
   der Chat-Schnittstelle ist ein Zugang mit vollen Rechten. Rechte je fragendem Konto kann es nicht geben, weil die MCP-Werkzeuge fest mit einem Konto angemeldet sind.
-- **Tempo** (Messung 18.12.2026, probe): eine einfache Frage direkt an LiteLLM 0,9 s, über das Gateway von OpenClaw (neue Sitzung) 8,8 s, weil OpenClaw
-  jeder Sitzung einen großen eigenen Prompt voranstellt.
+- **Tempo ist kein Grund** (Messung 18.12.2026, probe, je 10 kurze Fragen, Denkstufe gleich): direkt an LiteLLM Median 1,4 s, Gateway von OpenClaw mit neuer
+  Sitzung 2,2 s, mit laufender Sitzung 1,4 s; Ende zu Ende im KI-Chat Agent 1,5 s, Assistent 1,6 s. Eine erste Einzelmessung (0,9 s gegen 8,8 s) ließ sich nicht
+  wiederholen. Ausreißer gab es nur beim Assistenten (63 s und 12,6 s): Der LiteLLM-Key des Mandanten (30 Anfragen je Minute, `litellm_key.sh`) war erschöpft,
+  OpenClaw wartete 60 s und versuchte es neu. Den Key teilen sich Assistent, Agenten, Context Chat und Abläufe.
 - Der Nextcloud **Context Agent** hätte die Rechte des Kontos und nimmt Anweisungen an (`user_instructions`), kennt aber keine Werkzeug-Auswahl je Agent
   und läuft über die Warteschlange der Aufgaben (auf probe blieb eine Aufgabe dort 240 s liegen).
 
