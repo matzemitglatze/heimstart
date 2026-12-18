@@ -28,6 +28,9 @@ class Aenderungen {
 	public const OFFICE = ['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'];
 	private const MAX_TEXT = 1024 * 1024;
 	private const MAX_OFFICE = 30 * 1024 * 1024;
+	/** Entpackt (0.10.1): ein ZIP von 30 MB kann Gigabytes XML enthalten; ohne Grenze liefe PHP in seine Speichergrenze */
+	private const MAX_TEIL = 25 * 1024 * 1024;
+	private const MAX_ENTPACKT = 80 * 1024 * 1024;
 	private const MAX_ERSETZUNGEN = 30;
 	private const MAX_VORSCHAU_ZEILEN = 160;
 
@@ -433,7 +436,16 @@ class Aenderungen {
 			}
 			$treffer = array_fill(0, count($ersetzungen), ['anzahl' => 0, 'vorher' => '', 'nachher' => '']);
 			[$teile, $absatzTag, $textTag, $ns] = self::aufbau($zip, $endung);
+			$summe = 0;
 			foreach ($teile as $teil) {
+				$stat = $zip->statName($teil);
+				if ($stat === false) {
+					continue;
+				}
+				$summe += (int)$stat['size'];
+				if ((int)$stat['size'] > self::MAX_TEIL || $summe > self::MAX_ENTPACKT) {
+					throw new WerkzeugFehler('This file is too large to change here. Tell the user to change it in the office editor.');
+				}
 				$xml = $zip->getFromName($teil);
 				if ($xml === false) {
 					continue;

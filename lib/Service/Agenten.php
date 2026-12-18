@@ -24,7 +24,9 @@ use OCP\IUserManager;
  *
  * App-Einstellungen: agenten_eigene (1/0, Konten dürfen eigene anlegen), agenten_teilen (1/0, mit ihren Gruppen teilen),
  * agenten_werkzeuge (Werkzeug-Gruppen, die eigene Agenten haben dürfen; leer/fehlt = alle), agenten_internet (seit 0.10.0: höchste
- * Internet-Stufe eigener Agenten, 'aus' (Vorgabe), 'liste' oder 'alle'; vorgefertigte Agenten stellt der Administrator selbst ein).
+ * Internet-Stufe eigener Agenten, 'aus' (Vorgabe), 'liste' oder 'alle'; vorgefertigte Agenten stellt der Administrator selbst ein),
+ * agenten_streng (seit 0.10.1: strenger Schutz, 'alle' (Vorgabe: bei Agenten mit dem ganzen Internet), 'immer' (auch bei bestimmten Seiten)
+ * oder 'aus'; siehe strengFuer).
  *
  * Internet je Agent (0.10.0): 'aus', 'liste' (nur die Seiten in „seiten“) oder 'alle' (suchen und öffentliche Seiten lesen). Schreiben im
  * Internet (Formulare, Bestellungen, Anmelden) gibt es bewusst nicht, siehe Netz.php.
@@ -38,6 +40,7 @@ class Agenten {
 	/** So viele Agenten antworten höchstens auf eine Nachricht (mehrere @-Erwähnungen) */
 	public const MAX_ANTWORTER = 3;
 	public const INTERNET = ['aus' => 0, 'liste' => 1, 'alle' => 2];
+	public const STRENG = ['alle', 'immer', 'aus'];
 
 	public function __construct(
 		private IDBConnection $db,
@@ -65,6 +68,23 @@ class Agenten {
 	public function internetFuerEigene(): string {
 		$w = $this->config->getValueString(Application::APP_ID, 'agenten_internet', 'aus');
 		return isset(self::INTERNET[$w]) ? $w : 'aus';
+	}
+
+	/** Strenger Schutz (0.10.1): 'alle' (Vorgabe), 'immer' oder 'aus' */
+	public function streng(): string {
+		$w = $this->config->getValueString(Application::APP_ID, 'agenten_streng', 'alle');
+		return in_array($w, self::STRENG, true) ? $w : 'alle';
+	}
+
+	/**
+	 * Gilt der strenge Schutz für diese Internet-Stufe? Dann gibt es in einem Gespräch kein Internet mehr, sobald darin Daten aus der Cloud
+	 * gelesen wurden (Dateien, Termine, Kontakte, Wissen, eine geöffnete Datei als Kontext, Antworten des Assistenten). Grund: Wer private
+	 * Daten im Kontext hat und Seiten öffnen kann, kann sie hinaustragen, im schlimmsten Fall über die Auswahl unter den Links einer
+	 * präparierten Seite. Die Regel „keine selbst gebauten Adressen“ (Netz.php) macht das nur mühsam, nicht unmöglich.
+	 */
+	public function strengFuer(string $internet): bool {
+		$s = $this->streng();
+		return $internet !== 'aus' && ($s === 'immer' || ($s === 'alle' && $internet === 'alle'));
 	}
 
 	private static function kleinere(string $a, string $b): string {

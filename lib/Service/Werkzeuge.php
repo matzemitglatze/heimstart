@@ -38,8 +38,15 @@ use Psr\Log\LoggerInterface;
  * - **Dateien ändern** (datei_aendern) nur als Vorschlag: Die Person sieht im Chat vorher/nachher und übernimmt oder verwirft (Aenderungen.php).
  * - **Recht anfragen** (recht_anfragen): Fehlt dem Agenten ein Recht, fragt er im Chat; die Person entscheidet (Anfragen.php).
  * - **Internet** (web_suchen, seite_lesen) nur lesend und nur mit den Regeln aus Netz.php: keine selbst gebauten Adressen, nichts Internes.
- *   Damit bleibt der Weg zu, Inhalte aus der Cloud hinauszutragen, auch wenn eine gelesene Datei oder Seite oder die Anweisung eines
- *   geteilten Agenten es versucht.
+ *   Das macht es schwer, Inhalte aus der Cloud hinauszutragen, wenn eine gelesene Datei oder Seite oder die Anweisung eines geteilten
+ *   Agenten es versucht, aber nicht unmöglich (Auswahl unter den Links einer präparierten Seite).
+ *
+ * Seit 0.10.1 (18.12.2026):
+ * - Bekannte Adressen entstehen nur noch hier und in Netz.php aus Quellen, die der Agent nicht selbst schreibt (Suchtreffer, Links gelesener
+ *   Seiten, Links des Servers), nicht mehr aus beliebigem Text in Ergebnissen. Vorher konnte ein Agent eine Adresse über eine
+ *   Fehlermeldung einschleusen, die seine Eingabe wiederholt („Zeitangabe nicht verstanden: „https://…““), auf probe nachgewiesen.
+ * - **Strenger Schutz** (Agenten::strengFuer): Hat der Agent in diesem Gespräch Daten aus der Cloud gelesen (PRIVAT), lehnen die
+ *   Web-Werkzeuge ab. $k['gelesen'] und $k['netz'] merken für die Antwort, was in diesem Lauf passiert ist.
  */
 class Werkzeuge {
 	/** Gruppe => Werkzeuge (Reihenfolge = Anzeige) */
@@ -53,6 +60,9 @@ class Werkzeuge {
 		'dateien_aendern' => ['datei_aendern'],
 		'internet' => ['web_suchen', 'seite_lesen'],
 	];
+	/** Werkzeuge, die Daten aus der Cloud der Person lesen oder wiedergeben (0.10.1, strenger Schutz). datei_anlegen nicht: es liest nichts */
+	public const PRIVAT = ['dateien_suchen', 'ordner_zeigen', 'datei_lesen', 'termine_lesen', 'termin_anlegen', 'kontakte_suchen', 'wissen_fragen', 'datei_aendern'];
+	public const NETZ = ['web_suchen', 'seite_lesen'];
 	/** Gruppen, die etwas anlegen oder ändern: nur für eigene und vorgefertigte Agenten, nicht für solche, die andere Konten geteilt haben */
 	public const SCHREIBEND = ['dateien_anlegen', 'termine_anlegen', 'dateien_aendern'];
 	/** Höchstens so viele Änderungsvorschläge und Rechte-Anfragen je Antwort */
@@ -225,6 +235,15 @@ class Werkzeuge {
 		if (!is_array($a)) {
 			return ['inhalt' => json_encode(['fehler' => 'Argumente sind kein gültiges JSON-Objekt.']), 'spur' => $spur];
 		}
+		$netz = in_array($name, self::NETZ, true);
+		if ($netz && ($k['streng'] ?? false) && (($k['privat'] ?? false) || ($k['gelesen'] ?? false))) {
+			return ['inhalt' => json_encode(['fehler' => 'The internet is closed for the rest of this conversation: data from the user\'s cloud has been read here, '
+				. 'and after that no web pages may be opened (protection against data leaks). Answer with what you have; for more web research '
+				. 'the user can start a new conversation.']), 'spur' => $spur];
+		}
+		if (in_array($name, self::PRIVAT, true)) {
+			$k['gelesen'] = true;
+		}
 		try {
 			[$ergebnis, $detail] = match ($name) {
 				'dateien_suchen' => $this->dateienSuchen($uid, (string)($a['suche'] ?? '')),
@@ -242,6 +261,9 @@ class Werkzeuge {
 			};
 			$spur['d'] = $detail;
 			$spur['ok'] = !isset($ergebnis['fehler']);
+			if ($netz && $spur['ok']) {
+				$k['netz'] = true;
+			}
 		} catch (WerkzeugFehler $e) {
 			$ergebnis = ['fehler' => $e->getMessage()];
 		} catch (\Throwable $e) {
@@ -718,6 +740,11 @@ class Werkzeuge {
 		}
 		if (($k['anfragen'] ?? 0) >= 1) {
 			throw new WerkzeugFehler('Only one permission request per answer. Wait for the user.');
+		}
+		// Strenger Schutz: Nach Daten aus der Cloud gäbe es das Internet in diesem Gespräch ohnehin nicht mehr
+		if ($recht === 'internet' && ($k['strengAlle'] ?? false) && (($k['privat'] ?? false) || ($k['gelesen'] ?? false))) {
+			throw new WerkzeugFehler('Web access cannot be granted in this conversation, because data from the user\'s cloud was read here. '
+				. 'Suggest a new conversation for the web search.');
 		}
 		$chat = (int)$k['chat'];
 		$agent = (int)($k['agent']['id'] ?? 0);

@@ -240,6 +240,7 @@ class AgentenController extends Controller {
 			'werkzeuge' => $this->werkzeuge->gruppen(),
 			'internet' => $this->agenten->internetFuerEigene(),
 			'sucheUrl' => $this->netz->sucheUrl(),
+			'streng' => $this->agenten->streng(),
 			'gruppen' => $this->gruppenListe(null),
 			'vorgefertigte' => array_map(fn (array $a): array => $this->zeigenVerwaltung($a), $this->agenten->vorgefertigte()),
 			'openclaw' => ['verbunden' => $this->assistent->konfiguriert(), 'ziele' => $this->assistent->ziele()],
@@ -248,7 +249,7 @@ class AgentenController extends Controller {
 
 	/** Verwaltungsseite speichern; ein leerer Schlüssel lässt den alten unverändert */
 	public function verwaltungSpeichern(string $url = '', string $key = '', string $modell = '', string $denken = '', bool $eigene = true, bool $teilen = true, array $werkzeugeEigene = [],
-		?string $internet = null, ?string $sucheUrl = null): DataResponse {
+		?string $internet = null, ?string $sucheUrl = null, ?string $streng = null): DataResponse {
 		$url = trim($url);
 		if ($url !== '' && preg_match('#^https?://[^\s/]+(/\S*)?$#', $url) !== 1) {
 			return new DataResponse(['fehler' => 'adresse'], Http::STATUS_BAD_REQUEST);
@@ -261,6 +262,9 @@ class AgentenController extends Controller {
 		}
 		if ($sucheUrl !== null) {
 			$this->config->setValueString(Application::APP_ID, 'suche_url', rtrim(trim($sucheUrl), '/'));
+		}
+		if ($streng !== null) {
+			$this->config->setValueString(Application::APP_ID, 'agenten_streng', in_array($streng, Agenten::STRENG, true) ? $streng : 'alle');
 		}
 		$this->config->setValueString(Application::APP_ID, 'agenten_url', rtrim($url, '/'));
 		if (trim($key) !== '') {

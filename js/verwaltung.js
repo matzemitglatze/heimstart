@@ -68,13 +68,21 @@
 	// Neu in 0.10.0: Internet für Agenten (Suchmaschine, höchste Stufe für eigene Agenten)
 	var TEXTE_INTERNET = {
 		de: { ag_internet: 'Internet für Agenten', ag_internet_hinweis: 'Agenten lesen im Internet nur: suchen und öffentliche Seiten lesen, keine Formulare, keine Anmeldung. Adressen im eigenen Netz sind gesperrt. Für die Suche braucht es eine SearXNG-Instanz mit JSON-Ausgabe; ohne sie lesen Agenten nur Seiten, deren Adresse sie bekommen. Vorgefertigte Agenten stellst du einzeln ein.',
-			ag_suche_url: 'Adresse der Suchmaschine (SearXNG)', ag_internet_eigene: 'Internet für eigene Agenten höchstens:' },
+			ag_suche_url: 'Adresse der Suchmaschine (SearXNG)', ag_internet_eigene: 'Internet für eigene Agenten höchstens:',
+			ag_streng: 'Strenger Schutz', ag_streng_alle: 'Bei Agenten mit dem ganzen Internet (empfohlen)', ag_streng_immer: 'Bei allen Agenten mit Internet', ag_streng_aus: 'Aus',
+			ag_streng_hinweis: 'Sobald in einem Gespräch Daten aus der Cloud gelesen wurden (Dateien, Termine, Kontakte, Wissen, eine geöffnete Datei, Antworten des Assistenten), öffnen Agenten dort keine Webseiten mehr. So kann eine präparierte Seite keine Daten hinaustragen. Für eine Recherche danach beginnt man ein neues Gespräch.' },
 		en: { ag_internet: 'Internet for agents', ag_internet_hinweis: 'Agents only read on the internet: search and read public pages, no forms, no logins. Addresses in the local network are blocked. Search needs a SearXNG instance with JSON output; without it, agents only read pages whose address they get. Set ready-made agents one by one.',
-			ag_suche_url: 'Address of the search engine (SearXNG)', ag_internet_eigene: 'Internet for own agents at most:' },
+			ag_suche_url: 'Address of the search engine (SearXNG)', ag_internet_eigene: 'Internet for own agents at most:',
+			ag_streng: 'Strict protection', ag_streng_alle: 'For agents with the whole internet (recommended)', ag_streng_immer: 'For all agents with internet', ag_streng_aus: 'Off',
+			ag_streng_hinweis: 'Once data from the cloud has been read in a conversation (files, calendar, contacts, knowledge, an open file, answers of the assistant), agents open no more web pages there. That way a manipulated page cannot carry data out. For web research after that, start a new conversation.' },
 		es: { ag_internet: 'Internet para agentes', ag_internet_hinweis: 'Los agentes solo leen en internet: buscan y leen páginas públicas, sin formularios ni inicios de sesión. Las direcciones de la red local están bloqueadas. La búsqueda necesita una instancia de SearXNG con salida JSON; sin ella, los agentes solo leen páginas cuya dirección reciben. Los agentes predefinidos se configuran uno a uno.',
-			ag_suche_url: 'Dirección del buscador (SearXNG)', ag_internet_eigene: 'Internet para agentes propios como máximo:' },
+			ag_suche_url: 'Dirección del buscador (SearXNG)', ag_internet_eigene: 'Internet para agentes propios como máximo:',
+			ag_streng: 'Protección estricta', ag_streng_alle: 'Para agentes con todo internet (recomendado)', ag_streng_immer: 'Para todos los agentes con internet', ag_streng_aus: 'Desactivada',
+			ag_streng_hinweis: 'En cuanto en una conversación se han leído datos de la nube (archivos, calendario, contactos, conocimiento, un archivo abierto, respuestas del asistente), los agentes ya no abren páginas web en ella. Así una página manipulada no puede sacar datos. Para buscar en la web después, se empieza una conversación nueva.' },
 		fr: { ag_internet: 'Internet pour les agents', ag_internet_hinweis: "Les agents ne font que lire sur internet : chercher et lire des pages publiques, pas de formulaires, pas de connexion. Les adresses du réseau local sont bloquées. La recherche demande une instance SearXNG avec sortie JSON ; sans elle, les agents lisent seulement les pages dont ils reçoivent l'adresse. Les agents prêts à l'emploi se règlent un par un.",
-			ag_suche_url: 'Adresse du moteur de recherche (SearXNG)', ag_internet_eigene: 'Internet pour les agents propres au maximum :' }
+			ag_suche_url: 'Adresse du moteur de recherche (SearXNG)', ag_internet_eigene: 'Internet pour les agents propres au maximum :',
+			ag_streng: 'Protection stricte', ag_streng_alle: 'Pour les agents avec tout internet (recommandé)', ag_streng_immer: 'Pour tous les agents avec internet', ag_streng_aus: 'Désactivée',
+			ag_streng_hinweis: "Dès que des données du cloud ont été lues dans une conversation (fichiers, agenda, contacts, connaissances, un fichier ouvert, réponses de l'assistant), les agents n'y ouvrent plus de pages web. Ainsi une page piégée ne peut pas faire sortir de données. Pour une recherche web ensuite, on commence une nouvelle conversation." }
 	};
 	Object.keys(TEXTE_INTERNET).forEach(function (l) { Object.keys(TEXTE_INTERNET[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_INTERNET[l][k]; }); });
 	function t(k) {
@@ -370,6 +378,10 @@
 		box.appendChild(el('p', 'settings-hint', t('ag_internet_hinweis')));
 		var sucheUrl = el('input'); sucheUrl.type = 'url'; sucheUrl.placeholder = 'http://searxng:8080';
 		feld(t('ag_suche_url'), sucheUrl);
+		var strengWahl = el('select');
+		['alle', 'immer', 'aus'].forEach(function (st) { var o = el('option', '', t('ag_streng_' + st)); o.value = st; strengWahl.appendChild(o); });
+		feld(t('ag_streng'), strengWahl);
+		box.appendChild(el('p', 'settings-hint', t('ag_streng_hinweis')));
 		var sucheZeile = el('div', 'hs-verw-knoepfe');
 		var sucheKnopf = el('button', '', t('chat_speichern')); sucheKnopf.type = 'button';
 		var sucheAusgabe = el('span', 'hs-verw-ausgabe'); sucheAusgabe.setAttribute('role', 'status');
@@ -428,6 +440,7 @@
 			eigene.box.checked = !!d.eigene;
 			teilen.box.checked = !!d.teilen;
 			internetWahl.value = d.internet || 'aus';
+			strengWahl.value = d.streng || 'alle';
 			wListe.textContent = '';
 			werkzeugHaken = {};
 			d.werkzeuge.forEach(function (w) {
@@ -489,7 +502,7 @@
 		function alles() {
 			return { url: url.value.trim(), key: key.value, modell: modell.value.trim(), denken: denken.value, eigene: eigene.box.checked, teilen: teilen.box.checked,
 				werkzeugeEigene: Object.keys(werkzeugHaken).filter(function (g) { return werkzeugHaken[g].checked; }),
-				internet: internetWahl.value, sucheUrl: sucheUrl.value.trim() };
+				internet: internetWahl.value, sucheUrl: sucheUrl.value.trim(), streng: strengWahl.value };
 		}
 		function senden(ziel) {
 			return fetch(adresse('/apps/heimstart/agenten/verwaltung'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify(alles()) })
@@ -500,6 +513,7 @@
 		eigene.box.addEventListener('change', regelnSpeichern);
 		internetWahl.addEventListener('change', regelnSpeichern);
 		sucheKnopf.addEventListener('click', function () { senden(sucheAusgabe); });
+		strengWahl.addEventListener('change', function () { senden(sucheAusgabe); });
 		teilen.box.addEventListener('change', regelnSpeichern);
 		speichernKnopf.addEventListener('click', function () { senden(ausgabe); });
 		pruefKnopf.addEventListener('click', function () {
