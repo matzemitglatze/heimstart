@@ -1,0 +1,170 @@
+/* Agenten (js/agenteditor.js): rundes Symbol und Formular, im Chat-Fenster und auf der Verwaltungsseite (18.12.2026) */
+
+/* Farben: hell genug für Emoji darauf, in hellem und dunklem Design lesbar */
+.hs-ag-farbe-blau { --hs-ag-f: #3d7be0; }
+.hs-ag-farbe-gruen { --hs-ag-f: #2f9e5b; }
+.hs-ag-farbe-orange { --hs-ag-f: #e8832a; }
+.hs-ag-farbe-rot { --hs-ag-f: #d9485f; }
+.hs-ag-farbe-lila { --hs-ag-f: #8a5cd6; }
+.hs-ag-farbe-tuerkis { --hs-ag-f: #1ea3a8; }
+.hs-ag-farbe-gelb { --hs-ag-f: #d6a21c; }
+.hs-ag-farbe-grau { --hs-ag-f: #7d8592; }
+.hs-ag-farbe-assistent { --hs-ag-f: var(--color-primary-element, #0082c9); }
+
+.hs-ag-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hs-ag-f, #3d7be0) 22%, var(--color-main-background, #fff));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hs-ag-f, #3d7be0) 35%, transparent);
+  color: color-mix(in srgb, var(--hs-ag-f, #3d7be0) 80%, var(--color-main-text, #000));
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+/* Der Assistent: Funken auf Verlauf in der Farbe der Cloud */
+.hs-ag-symbol.hs-ag-farbe-assistent {
+  background: linear-gradient(135deg, var(--hs-ag-f), color-mix(in srgb, var(--hs-ag-f) 55%, #b46cff));
+  box-shadow: none;
+  color: var(--color-primary-element-text, #fff);
+}
+.hs-ag-symbol.hs-ag-klein { width: 22px; height: 22px; font-size: 12px; }
+.hs-ag-symbol.hs-ag-mittel { width: 36px; height: 36px; font-size: 19px; }
+.hs-ag-symbol.hs-ag-gross { width: 64px; height: 64px; font-size: 34px; }
+
+/* ---------- Formular ---------- */
+.hs-ag-form { display: flex; flex-direction: column; gap: 16px; padding: 6px 4px 10px; color: var(--color-main-text); font-size: 14px; }
+.hs-ag-kopf { display: flex; align-items: center; gap: 14px; }
+.hs-ag-vorschau { flex: none; display: grid; }
+.hs-ag-feld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.hs-ag-feld-name { flex: 1; }
+.hs-ag-feldname { padding: 0; font-size: 13px; font-weight: 600; color: var(--color-main-text); }
+.hs-ag-hilfe { min-height: 1.3em; font-size: 12px; color: var(--color-text-maxcontrast); }
+.hs-ag-hinweis { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--color-text-maxcontrast); }
+.hs-ag-warnung { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--color-warning, #e9a700) 16%, transparent); color: var(--color-main-text); }
+
+.hs-ag-form input[type=text],
+.hs-ag-form select,
+.hs-ag-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.5));
+  border-radius: 10px;
+  background: var(--color-main-background);
+  color: var(--color-main-text);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.hs-ag-form textarea { min-height: 120px; resize: vertical; }
+.hs-ag-form input[type=text]:focus,
+.hs-ag-form select:focus,
+.hs-ag-form textarea:focus { outline: 2px solid var(--color-primary-element, #0082c9); outline-offset: -1px; border-color: transparent; }
+
+.hs-ag-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.hs-ag-block legend { margin-bottom: 8px; }
+
+.hs-ag-symbole { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+.hs-ag-form .hs-ag-symbolwahl {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: auto;
+  height: 38px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hs-ag-form .hs-ag-symbolwahl:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.14)); }
+.hs-ag-form .hs-ag-symbolwahl.ist-gewaehlt { background: color-mix(in srgb, var(--color-primary-element, #0082c9) 18%, transparent); box-shadow: inset 0 0 0 2px var(--color-primary-element, #0082c9); }
+.hs-ag-form .hs-ag-symbolwahl:active { transform: scale(0.88); }
+
+.hs-ag-farben { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.hs-ag-form .hs-ag-farbwahl {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hs-ag-f);
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 0.15s ease;
+}
+.hs-ag-form .hs-ag-farbwahl:hover { transform: scale(1.1); background: var(--hs-ag-f); }
+.hs-ag-form .hs-ag-farbwahl.ist-gewaehlt { box-shadow: 0 0 0 2px var(--color-main-background), 0 0 0 4px var(--hs-ag-f); }
+.hs-ag-form .hs-ag-symbolwahl:focus-visible,
+.hs-ag-form .hs-ag-farbwahl:focus-visible { outline: 2px solid var(--color-primary-element, #0082c9); outline-offset: 2px; }
+
+/* Haken und Auswahl (Werkzeuge, Unterbau, Teilen) */
+.hs-ag-wahl, .hs-ag-gruppe { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
+.hs-ag-wahl:hover, .hs-ag-gruppe:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.1)); }
+.hs-ag-form .hs-ag-wahl input,
+.hs-ag-form .hs-ag-gruppe input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 1px 0 0;
+  accent-color: var(--color-primary-element, #0082c9);
+  cursor: pointer;
+}
+.hs-ag-wahltext { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hs-ag-wahlname { font-weight: 600; }
+.hs-ag-wahlinfo { font-size: 12.5px; color: var(--color-text-maxcontrast); }
+.hs-ag-wahl.ist-aus { opacity: 0.55; }
+.hs-ag-gruppen { display: flex; flex-direction: column; gap: 0; max-height: 220px; overflow-y: auto; }
+.hs-ag-gruppe-alle { font-weight: 600; }
+
+/* Unterbau OpenClaw: ohne eigene Anweisung und Werkzeuge (die hat der Agent im Gateway) */
+.hs-ag-form:not(.ist-openclaw) .hs-ag-nur-oc,
+.hs-ag-form:not(.ist-openclaw) .hs-ag-ziel,
+.hs-ag-form.ist-openclaw .hs-ag-nur-nc { display: none !important; }
+
+.hs-ag-meldung { margin: 0; min-height: 1.2em; font-size: 13px; color: var(--color-error-text, #c00); }
+.hs-ag-meldung:empty { display: none; }
+.hs-ag-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+.hs-ag-form .hs-ag-knopf {
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  padding: 9px 18px;
+  border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.5));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-main-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hs-ag-form .hs-ag-knopf:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.12)); }
+.hs-ag-form .hs-ag-knopf:active { transform: scale(0.95); }
+.hs-ag-form .hs-ag-knopf:disabled { opacity: 0.5; cursor: default; }
+.hs-ag-form .hs-ag-primaer { border-color: transparent; background: var(--color-primary-element, #0082c9); color: var(--color-primary-element-text, #fff); }
+.hs-ag-form .hs-ag-primaer:hover { background: var(--color-primary-element-hover, var(--color-primary-element, #0082c9)); }
+.hs-ag-form .hs-ag-gefahr { margin-left: auto; border-color: transparent; color: var(--color-error-text, #c00); }
+.hs-ag-form .hs-ag-gefahr.ist-scharf { background: var(--color-error, #d33); color: #fff; }
+.hs-ag-form .hs-ag-knopf:focus-visible { outline: 2px solid var(--color-primary-element, #0082c9); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-ag-form .hs-ag-symbolwahl, .hs-ag-form .hs-ag-farbwahl, .hs-ag-form .hs-ag-knopf { transition: none; }
+}

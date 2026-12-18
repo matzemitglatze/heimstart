@@ -9,10 +9,12 @@ use OCP\AppFramework\Http\TemplateResponse;
 use OCP\Settings\ISettings;
 use OCP\Util;
 
-/** Verwaltungsseite: welche Apps aus dem App-Store die Nutzer auf der Startseite laden dürfen (js/verwaltung.js) */
+/** Verwaltungsseite: welche Apps aus dem App-Store die Nutzer auf der Startseite laden dürfen, KI-Chat und Agenten (js/verwaltung.js) */
 class Admin implements ISettings {
 	public function getForm(): TemplateResponse {
 		Util::addStyle(Application::APP_ID, 'verwaltung');
+		Util::addStyle(Application::APP_ID, 'agenteditor');
+		Util::addScript(Application::APP_ID, 'agenteditor');
 		Util::addScript(Application::APP_ID, 'verwaltung');
 		return new TemplateResponse(Application::APP_ID, 'verwaltung', [], '');
 	}

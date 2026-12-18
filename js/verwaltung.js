@@ -13,26 +13,61 @@
 			frei_titel: 'Freigegeben', frei_leer: 'Noch nichts freigegeben: Konten sehen unter „Neue Apps“ nichts.', such_titel: 'Weitere Apps suchen und freigeben', bereits: 'Bereits installiert, für alle Konten da', wartet: 'noch nicht installiert',
 			suche: 'Apps suchen …', suche_label: 'Apps im App-Store suchen', freigegeben: 'Freigegeben', installiert: 'installiert', lade: 'Der App-Store wird gelesen …',
 			store_fehler: 'Der App-Store ließ sich nicht lesen. Hat der Server Zugang zum Internet?', store_aus: 'Der App-Store ist auf diesem Server abgeschaltet oder der Ordner für Apps ist nicht beschreibbar: Nutzer können keine Apps laden.',
-			chat_titel: 'KI-Chat in der Kopfleiste', chat_einleitung: 'Das Symbol in der Kopfleiste (statt der Glocke) öffnet ein Fenster mit dem Assistenten. Es erscheint, sobald hier Adresse und Token stehen. Jedes Gespräch ist eine eigene Sitzung beim Assistenten; ältere Gespräche löscht der Server selbst.', chat_url: 'Adresse des Assistenten', chat_token: 'Zugangs-Token (Gateway)', chat_token_gesetzt: 'gesetzt, leer lassen zum Behalten', chat_tage_aktiv: 'Gespräche löschen nach … Tagen ohne neue Nachricht', chat_tage_archiv: 'Archivierte Gespräche löschen nach … Tagen', chat_null: '0 = nie', chat_speichern: 'Speichern', chat_pruefen: 'Verbindung prüfen', ergebnis_ok: 'Verbindung steht.', ergebnis_token: 'Der Assistent lehnt das Token ab.', ergebnis_schnittstelle_aus: 'Erreichbar, aber die Schnittstelle /v1 ist beim Assistenten nicht eingeschaltet (gateway.http.endpoints.chatCompletions).', ergebnis_nicht_erreichbar: 'Nicht erreichbar. Stimmen Adresse und Netz?', ergebnis_fehler: 'Unerwartete Antwort des Assistenten.', adresse_falsch: 'Die Adresse muss mit http:// oder https:// beginnen.', chat_status_ok: 'Verbunden mit {url}', chat_status_nein: 'Noch nicht verbunden. Solange das so ist, erscheint der Chat nicht und die Glocke bleibt.', chat_verbinden: 'Assistenten verbinden', chat_verbinden_text: 'Diesen Befehl auf dem Rechner einfügen, auf dem der Assistent (OpenClaw) läuft, als root (zum Beispiel per SSH). Er schaltet die Schnittstelle ein, falls nötig (das Gateway startet dann kurz neu), und schickt Adresse und Token einmalig hierher. Das Token wird nirgends angezeigt. Gültig für 15 Minuten, einmal verwendbar.', chat_kopieren: 'Befehl kopieren', chat_kopiert: 'Kopiert', chat_wartet: 'Warte auf den Assistenten …', chat_verbunden: 'Verbunden.', chat_abgelaufen: 'Der Code ist abgelaufen. Bitte neu erzeugen.', chat_manuell: 'Adresse und Token von Hand eintragen', chat_aufbewahrung: 'Aufbewahrung', gespeichert: 'Gespeichert.', speichern_fehler: 'Das Speichern ist fehlgeschlagen.', keine: 'Keine Treffer.', mehr: '{n} weitere Treffer – bitte die Suche eingrenzen.', anzahl: '{n} freigegeben' },
+			chat_titel: 'KI-Chat in der Kopfleiste', chat_einleitung: 'Das Symbol in der Kopfleiste (statt der Glocke) öffnet ein Fenster mit dem Assistenten. Es erscheint, sobald hier Adresse und Token stehen oder unten ein Sprachmodell für Agenten eingetragen ist. Jedes Gespräch ist eine eigene Sitzung beim Assistenten; ältere Gespräche löscht der Server selbst.', chat_url: 'Adresse des Assistenten', chat_token: 'Zugangs-Token (Gateway)', chat_token_gesetzt: 'gesetzt, leer lassen zum Behalten', chat_tage_aktiv: 'Gespräche löschen nach … Tagen ohne neue Nachricht', chat_tage_archiv: 'Archivierte Gespräche löschen nach … Tagen', chat_null: '0 = nie', chat_speichern: 'Speichern', chat_pruefen: 'Verbindung prüfen', ergebnis_ok: 'Verbindung steht.', ergebnis_token: 'Der Assistent lehnt das Token ab.', ergebnis_schnittstelle_aus: 'Erreichbar, aber die Schnittstelle /v1 ist beim Assistenten nicht eingeschaltet (gateway.http.endpoints.chatCompletions).', ergebnis_nicht_erreichbar: 'Nicht erreichbar. Stimmen Adresse und Netz?', ergebnis_fehler: 'Unerwartete Antwort des Assistenten.', adresse_falsch: 'Die Adresse muss mit http:// oder https:// beginnen.', chat_status_ok: 'Verbunden mit {url}', chat_status_nein: 'Noch nicht verbunden. Ohne Assistent und ohne Sprachmodell für Agenten erscheint der Chat nicht, die Glocke bleibt.', chat_verbinden: 'Assistenten verbinden', chat_verbinden_text: 'Diesen Befehl auf dem Rechner einfügen, auf dem der Assistent (OpenClaw) läuft, als root (zum Beispiel per SSH). Er schaltet die Schnittstelle ein, falls nötig (das Gateway startet dann kurz neu), und schickt Adresse und Token einmalig hierher. Das Token wird nirgends angezeigt. Gültig für 15 Minuten, einmal verwendbar.', chat_kopieren: 'Befehl kopieren', chat_kopiert: 'Kopiert', chat_wartet: 'Warte auf den Assistenten …', chat_verbunden: 'Verbunden.', chat_abgelaufen: 'Der Code ist abgelaufen. Bitte neu erzeugen.', chat_manuell: 'Adresse und Token von Hand eintragen', chat_aufbewahrung: 'Aufbewahrung', gespeichert: 'Gespeichert.', speichern_fehler: 'Das Speichern ist fehlgeschlagen.', keine: 'Keine Treffer.', mehr: '{n} weitere Treffer – bitte die Suche eingrenzen.', anzahl: '{n} freigegeben' },
 		en: { titel: 'Approve new apps', einleitung: 'Accounts see and load only the apps ticked here, on their start page (“+” → “New apps”). They do not see the Nextcloud app store. A loaded app is turned on for the whole instance, just like under “Apps”. Apps that are already installed are available to all accounts and need no tick.',
 			frei_titel: 'Approved', frei_leer: 'Nothing approved yet: accounts see nothing under “New apps”.', such_titel: 'Search and approve more apps', bereits: 'Already installed, available to all accounts', wartet: 'not installed yet',
 			suche: 'Search apps …', suche_label: 'Search the app store', freigegeben: 'Approved', installiert: 'installed', lade: 'Reading the app store …',
 			store_fehler: 'The app store could not be read. Does the server have internet access?', store_aus: 'The app store is turned off on this server or the apps folder is not writable: users cannot load apps.',
-			chat_titel: 'AI chat in the header', chat_einleitung: 'The icon in the header (instead of the bell) opens a panel with the assistant. It appears once address and token are set here. Each conversation is its own session with the assistant; the server deletes older conversations by itself.', chat_url: 'Address of the assistant', chat_token: 'Access token (gateway)', chat_token_gesetzt: 'set, leave empty to keep it', chat_tage_aktiv: 'Delete conversations after … days without a new message', chat_tage_archiv: 'Delete archived conversations after … days', chat_null: '0 = never', chat_speichern: 'Save', chat_pruefen: 'Test connection', ergebnis_ok: 'Connection works.', ergebnis_token: 'The assistant rejects the token.', ergebnis_schnittstelle_aus: 'Reachable, but the /v1 interface is not turned on at the assistant (gateway.http.endpoints.chatCompletions).', ergebnis_nicht_erreichbar: 'Not reachable. Are address and network correct?', ergebnis_fehler: 'Unexpected reply from the assistant.', adresse_falsch: 'The address must start with http:// or https://.', chat_status_ok: 'Connected to {url}', chat_status_nein: 'Not connected yet. Until then the chat does not appear and the bell stays.', chat_verbinden: 'Connect assistant', chat_verbinden_text: 'Paste this command as root on the machine where the assistant (OpenClaw) runs (for example over SSH). It turns the interface on if needed (the gateway then restarts briefly) and sends address and token here once. The token is never shown. Valid for 15 minutes, usable once.', chat_kopieren: 'Copy command', chat_kopiert: 'Copied', chat_wartet: 'Waiting for the assistant …', chat_verbunden: 'Connected.', chat_abgelaufen: 'The code has expired. Please create a new one.', chat_manuell: 'Enter address and token by hand', chat_aufbewahrung: 'Retention', gespeichert: 'Saved.', speichern_fehler: 'Saving failed.', keine: 'No matches.', mehr: '{n} more matches – please narrow the search.', anzahl: '{n} approved' },
+			chat_titel: 'AI chat in the header', chat_einleitung: 'The icon in the header (instead of the bell) opens a panel with the assistant. It appears once address and token are set here or a language model for agents is entered below. Each conversation is its own session with the assistant; the server deletes older conversations by itself.', chat_url: 'Address of the assistant', chat_token: 'Access token (gateway)', chat_token_gesetzt: 'set, leave empty to keep it', chat_tage_aktiv: 'Delete conversations after … days without a new message', chat_tage_archiv: 'Delete archived conversations after … days', chat_null: '0 = never', chat_speichern: 'Save', chat_pruefen: 'Test connection', ergebnis_ok: 'Connection works.', ergebnis_token: 'The assistant rejects the token.', ergebnis_schnittstelle_aus: 'Reachable, but the /v1 interface is not turned on at the assistant (gateway.http.endpoints.chatCompletions).', ergebnis_nicht_erreichbar: 'Not reachable. Are address and network correct?', ergebnis_fehler: 'Unexpected reply from the assistant.', adresse_falsch: 'The address must start with http:// or https://.', chat_status_ok: 'Connected to {url}', chat_status_nein: 'Not connected yet. Without the assistant and without a language model for agents the chat does not appear and the bell stays.', chat_verbinden: 'Connect assistant', chat_verbinden_text: 'Paste this command as root on the machine where the assistant (OpenClaw) runs (for example over SSH). It turns the interface on if needed (the gateway then restarts briefly) and sends address and token here once. The token is never shown. Valid for 15 minutes, usable once.', chat_kopieren: 'Copy command', chat_kopiert: 'Copied', chat_wartet: 'Waiting for the assistant …', chat_verbunden: 'Connected.', chat_abgelaufen: 'The code has expired. Please create a new one.', chat_manuell: 'Enter address and token by hand', chat_aufbewahrung: 'Retention', gespeichert: 'Saved.', speichern_fehler: 'Saving failed.', keine: 'No matches.', mehr: '{n} more matches – please narrow the search.', anzahl: '{n} approved' },
 		es: { titel: 'Autorizar nuevas aplicaciones', einleitung: 'Las cuentas ven y cargan en su página de inicio («+» → «Nuevas apps») solo las aplicaciones marcadas aquí. No ven la tienda de Nextcloud. Una aplicación cargada se activa para toda la instancia, igual que en «Aplicaciones». Las aplicaciones ya instaladas están disponibles para todas las cuentas y no necesitan marca.',
 			frei_titel: 'Autorizadas', frei_leer: 'Aún no hay nada autorizado: las cuentas no ven nada en «Nuevas apps».', such_titel: 'Buscar y autorizar más aplicaciones', bereits: 'Ya instalada, disponible para todas las cuentas', wartet: 'aún sin instalar',
 			suche: 'Buscar aplicaciones …', suche_label: 'Buscar en la tienda de aplicaciones', freigegeben: 'Autorizada', installiert: 'instalada', lade: 'Leyendo la tienda de aplicaciones …',
 			store_fehler: 'No se pudo leer la tienda de aplicaciones. ¿Tiene el servidor acceso a internet?', store_aus: 'La tienda de aplicaciones está desactivada en este servidor o la carpeta de aplicaciones no se puede escribir: los usuarios no pueden cargar aplicaciones.',
-			chat_titel: 'Chat de IA en la barra superior', chat_einleitung: 'El icono de la barra superior (en lugar de la campana) abre un panel con el asistente. Aparece en cuanto aquí hay dirección y token. Cada conversación es una sesión propia con el asistente; el servidor elimina las antiguas por sí mismo.', chat_url: 'Dirección del asistente', chat_token: 'Token de acceso (gateway)', chat_token_gesetzt: 'establecido, déjalo vacío para conservarlo', chat_tage_aktiv: 'Eliminar conversaciones tras … días sin mensajes nuevos', chat_tage_archiv: 'Eliminar conversaciones archivadas tras … días', chat_null: '0 = nunca', chat_speichern: 'Guardar', chat_pruefen: 'Probar conexión', ergebnis_ok: 'La conexión funciona.', ergebnis_token: 'El asistente rechaza el token.', ergebnis_schnittstelle_aus: 'Accesible, pero la interfaz /v1 no está activada en el asistente (gateway.http.endpoints.chatCompletions).', ergebnis_nicht_erreichbar: 'No accesible. ¿Son correctas la dirección y la red?', ergebnis_fehler: 'Respuesta inesperada del asistente.', adresse_falsch: 'La dirección debe empezar por http:// o https://.', chat_status_ok: 'Conectado con {url}', chat_status_nein: 'Aún no conectado. Mientras tanto el chat no aparece y la campana se queda.', chat_verbinden: 'Conectar asistente', chat_verbinden_text: 'Pega este comando como root en el equipo donde se ejecuta el asistente (OpenClaw), por ejemplo por SSH. Activa la interfaz si hace falta (el gateway se reinicia un momento) y envía aquí una sola vez la dirección y el token. El token no se muestra nunca. Válido 15 minutos, de un solo uso.', chat_kopieren: 'Copiar comando', chat_kopiert: 'Copiado', chat_wartet: 'Esperando al asistente …', chat_verbunden: 'Conectado.', chat_abgelaufen: 'El código ha caducado. Crea uno nuevo.', chat_manuell: 'Introducir dirección y token a mano', chat_aufbewahrung: 'Conservación', gespeichert: 'Guardado.', speichern_fehler: 'No se pudo guardar.', keine: 'Sin resultados.', mehr: '{n} resultados más: acota la búsqueda.', anzahl: '{n} autorizadas' },
+			chat_titel: 'Chat de IA en la barra superior', chat_einleitung: 'El icono de la barra superior (en lugar de la campana) abre un panel con el asistente. Aparece en cuanto aquí hay dirección y token o más abajo un modelo de lenguaje para agentes. Cada conversación es una sesión propia con el asistente; el servidor elimina las antiguas por sí mismo.', chat_url: 'Dirección del asistente', chat_token: 'Token de acceso (gateway)', chat_token_gesetzt: 'establecido, déjalo vacío para conservarlo', chat_tage_aktiv: 'Eliminar conversaciones tras … días sin mensajes nuevos', chat_tage_archiv: 'Eliminar conversaciones archivadas tras … días', chat_null: '0 = nunca', chat_speichern: 'Guardar', chat_pruefen: 'Probar conexión', ergebnis_ok: 'La conexión funciona.', ergebnis_token: 'El asistente rechaza el token.', ergebnis_schnittstelle_aus: 'Accesible, pero la interfaz /v1 no está activada en el asistente (gateway.http.endpoints.chatCompletions).', ergebnis_nicht_erreichbar: 'No accesible. ¿Son correctas la dirección y la red?', ergebnis_fehler: 'Respuesta inesperada del asistente.', adresse_falsch: 'La dirección debe empezar por http:// o https://.', chat_status_ok: 'Conectado con {url}', chat_status_nein: 'Aún no conectado. Sin asistente y sin modelo de lenguaje para agentes el chat no aparece y la campana se queda.', chat_verbinden: 'Conectar asistente', chat_verbinden_text: 'Pega este comando como root en el equipo donde se ejecuta el asistente (OpenClaw), por ejemplo por SSH. Activa la interfaz si hace falta (el gateway se reinicia un momento) y envía aquí una sola vez la dirección y el token. El token no se muestra nunca. Válido 15 minutos, de un solo uso.', chat_kopieren: 'Copiar comando', chat_kopiert: 'Copiado', chat_wartet: 'Esperando al asistente …', chat_verbunden: 'Conectado.', chat_abgelaufen: 'El código ha caducado. Crea uno nuevo.', chat_manuell: 'Introducir dirección y token a mano', chat_aufbewahrung: 'Conservación', gespeichert: 'Guardado.', speichern_fehler: 'No se pudo guardar.', keine: 'Sin resultados.', mehr: '{n} resultados más: acota la búsqueda.', anzahl: '{n} autorizadas' },
 		fr: { titel: 'Autoriser de nouvelles applications', einleitung: "Les comptes voient et chargent sur leur page d'accueil (« + » → « Nouvelles apps ») uniquement les applications cochées ici. Ils ne voient pas la boutique Nextcloud. Une application chargée est activée pour toute l'instance, comme sous « Applications ». Les applications déjà installées sont disponibles pour tous les comptes et n'ont pas besoin d'être cochées.",
 			frei_titel: 'Autorisées', frei_leer: "Rien d'autorisé pour l'instant : les comptes ne voient rien sous « Nouvelles apps ».", such_titel: "Rechercher et autoriser d'autres applications", bereits: 'Déjà installée, disponible pour tous les comptes', wartet: 'pas encore installée',
 			suche: 'Rechercher des applications …', suche_label: 'Rechercher dans la boutique', freigegeben: 'Autorisée', installiert: 'installée', lade: 'Lecture de la boutique …',
 			store_fehler: "La boutique n'a pas pu être lue. Le serveur a-t-il accès à internet ?", store_aus: "La boutique d'applications est désactivée sur ce serveur ou le dossier des applications n'est pas accessible en écriture : les utilisateurs ne peuvent pas charger d'applications.",
-			chat_titel: 'Chat IA dans la barre du haut', chat_einleitung: "L'icône de la barre du haut (à la place de la cloche) ouvre un panneau avec l'assistant. Elle apparaît dès que l'adresse et le jeton sont renseignés ici. Chaque conversation est une session distincte chez l'assistant ; le serveur supprime lui-même les plus anciennes.", chat_url: "Adresse de l'assistant", chat_token: "Jeton d'accès (passerelle)", chat_token_gesetzt: 'défini, laisser vide pour le conserver', chat_tage_aktiv: 'Supprimer les conversations après … jours sans nouveau message', chat_tage_archiv: 'Supprimer les conversations archivées après … jours', chat_null: '0 = jamais', chat_speichern: 'Enregistrer', chat_pruefen: 'Tester la connexion', ergebnis_ok: 'La connexion fonctionne.', ergebnis_token: "L'assistant refuse le jeton.", ergebnis_schnittstelle_aus: "Joignable, mais l'interface /v1 n'est pas activée chez l'assistant (gateway.http.endpoints.chatCompletions).", ergebnis_nicht_erreichbar: "Injoignable. L'adresse et le réseau sont-ils corrects ?", ergebnis_fehler: "Réponse inattendue de l'assistant.", adresse_falsch: "L'adresse doit commencer par http:// ou https://.", chat_status_ok: 'Connecté à {url}', chat_status_nein: "Pas encore connecté. D'ici là, le chat n'apparaît pas et la cloche reste.", chat_verbinden: "Connecter l'assistant", chat_verbinden_text: "Colle cette commande en root sur la machine où tourne l'assistant (OpenClaw), par exemple en SSH. Elle active l'interface si nécessaire (la passerelle redémarre brièvement) et envoie ici une seule fois l'adresse et le jeton. Le jeton n'est jamais affiché. Valable 15 minutes, utilisable une fois.", chat_kopieren: 'Copier la commande', chat_kopiert: 'Copié', chat_wartet: "En attente de l'assistant …", chat_verbunden: 'Connecté.', chat_abgelaufen: 'Le code a expiré. Crée-en un nouveau.', chat_manuell: "Saisir l'adresse et le jeton à la main", chat_aufbewahrung: 'Conservation', gespeichert: 'Enregistré.', speichern_fehler: "L'enregistrement a échoué.", keine: 'Aucun résultat.', mehr: '{n} autres résultats : précisez la recherche.', anzahl: '{n} autorisées' }
+			chat_titel: 'Chat IA dans la barre du haut', chat_einleitung: "L'icône de la barre du haut (à la place de la cloche) ouvre un panneau avec l'assistant. Elle apparaît dès que l'adresse et le jeton sont renseignés ici ou qu'un modèle de langage pour les agents est indiqué plus bas. Chaque conversation est une session distincte chez l'assistant ; le serveur supprime lui-même les plus anciennes.", chat_url: "Adresse de l'assistant", chat_token: "Jeton d'accès (passerelle)", chat_token_gesetzt: 'défini, laisser vide pour le conserver', chat_tage_aktiv: 'Supprimer les conversations après … jours sans nouveau message', chat_tage_archiv: 'Supprimer les conversations archivées après … jours', chat_null: '0 = jamais', chat_speichern: 'Enregistrer', chat_pruefen: 'Tester la connexion', ergebnis_ok: 'La connexion fonctionne.', ergebnis_token: "L'assistant refuse le jeton.", ergebnis_schnittstelle_aus: "Joignable, mais l'interface /v1 n'est pas activée chez l'assistant (gateway.http.endpoints.chatCompletions).", ergebnis_nicht_erreichbar: "Injoignable. L'adresse et le réseau sont-ils corrects ?", ergebnis_fehler: "Réponse inattendue de l'assistant.", adresse_falsch: "L'adresse doit commencer par http:// ou https://.", chat_status_ok: 'Connecté à {url}', chat_status_nein: "Pas encore connecté. Sans assistant et sans modèle de langage pour les agents, le chat n'apparaît pas et la cloche reste.", chat_verbinden: "Connecter l'assistant", chat_verbinden_text: "Colle cette commande en root sur la machine où tourne l'assistant (OpenClaw), par exemple en SSH. Elle active l'interface si nécessaire (la passerelle redémarre brièvement) et envoie ici une seule fois l'adresse et le jeton. Le jeton n'est jamais affiché. Valable 15 minutes, utilisable une fois.", chat_kopieren: 'Copier la commande', chat_kopiert: 'Copié', chat_wartet: "En attente de l'assistant …", chat_verbunden: 'Connecté.', chat_abgelaufen: 'Le code a expiré. Crée-en un nouveau.', chat_manuell: "Saisir l'adresse et le jeton à la main", chat_aufbewahrung: 'Conservation', gespeichert: 'Enregistré.', speichern_fehler: "L'enregistrement a échoué.", keine: 'Aucun résultat.', mehr: '{n} autres résultats : précisez la recherche.', anzahl: '{n} autorisées' }
 	};
+	var TEXTE_AGENTEN = {
+		de: { ag_titel: 'Agenten im KI-Chat', ag_einleitung: 'Neben dem Assistenten bietet der Chat weitere Agenten an: vorgefertigte von hier und, wenn erlaubt, eigene der Konten. Diese Agenten laufen in Nextcloud und arbeiten immer mit den Rechten der Person, die gerade mit ihnen spricht, nie mit mehr. Sie brauchen ein Sprachmodell mit OpenAI-kompatibler Schnittstelle (zum Beispiel LiteLLM), das Werkzeuge aufrufen kann.',
+			ag_url: 'Adresse des Sprachmodells (OpenAI-kompatibel)', ag_key: 'Schlüssel', ag_modell: 'Modell', ag_denken: 'Denkstufe', ag_denken_aus: 'Vorgabe des Modells', ag_low: 'niedrig (schnell)', ag_medium: 'mittel', ag_high: 'hoch', ag_xhigh: 'sehr hoch (langsam)',
+			ag_status_ok: 'Verbunden: Modell {m}', ag_status_nein: 'Noch kein Sprachmodell eingetragen: Außer dem Assistenten erscheinen keine Agenten.', ag_pruefen: 'Verbindung prüfen',
+			ag_ergebnis_ok: 'Verbindung steht.', ag_ergebnis_modell: 'Verbindung steht, aber das Modell „{m}“ bietet der Server nicht an.', ag_ergebnis_token: 'Das Sprachmodell lehnt den Schlüssel ab.', ag_ergebnis_nicht_erreichbar: 'Nicht erreichbar. Stimmen Adresse und Netz?', ag_ergebnis_fehler: 'Unerwartete Antwort des Sprachmodells.',
+			ag_vorgefertigt: 'Vorgefertigte Agenten', ag_vorgefertigt_hinweis: 'Jedes Konto sieht die Agenten, die für alle oder für eine seiner Gruppen freigegeben sind. Vorlagen für den Anfang legt der Befehl „occ heimstart:agenten-vorlagen“ an.',
+			ag_neu: 'Neuer Agent', ag_bearbeiten: 'Bearbeiten', ag_leer: 'Noch keine vorgefertigten Agenten.', ag_fuer_alle: 'für alle Konten', ag_fuer_gruppen: 'für {g}', ag_fuer_niemand: 'für niemanden freigegeben', ag_openclaw: 'OpenClaw',
+			ag_eigene: 'Eigene Agenten der Konten', ag_eigene_an: 'Konten dürfen eigene Agenten anlegen', ag_teilen_an: 'Konten dürfen eigene Agenten mit ihren Gruppen teilen (geteilte Agenten können nur lesen)',
+			ag_werkzeuge_eigene: 'Was eigene Agenten höchstens dürfen:', ag_ordner: 'Von Agenten' },
+		en: { ag_titel: 'Agents in the AI chat', ag_einleitung: 'Besides the assistant, the chat offers more agents: ready-made ones from here and, if allowed, the accounts’ own. These agents run in Nextcloud and always work with the permissions of the person talking to them, never more. They need a language model with an OpenAI-compatible interface (for example LiteLLM) that can call tools.',
+			ag_url: 'Address of the language model (OpenAI-compatible)', ag_key: 'Key', ag_modell: 'Model', ag_denken: 'Reasoning', ag_denken_aus: 'Model default', ag_low: 'low (fast)', ag_medium: 'medium', ag_high: 'high', ag_xhigh: 'very high (slow)',
+			ag_status_ok: 'Connected: model {m}', ag_status_nein: 'No language model entered yet: apart from the assistant, no agents appear.', ag_pruefen: 'Test connection',
+			ag_ergebnis_ok: 'Connection works.', ag_ergebnis_modell: 'Connection works, but the server does not offer the model “{m}”.', ag_ergebnis_token: 'The language model rejects the key.', ag_ergebnis_nicht_erreichbar: 'Not reachable. Are address and network correct?', ag_ergebnis_fehler: 'Unexpected reply from the language model.',
+			ag_vorgefertigt: 'Ready-made agents', ag_vorgefertigt_hinweis: 'Each account sees the agents shared with everyone or with one of its groups. The command “occ heimstart:agenten-vorlagen” creates starter templates.',
+			ag_neu: 'New agent', ag_bearbeiten: 'Edit', ag_leer: 'No ready-made agents yet.', ag_fuer_alle: 'for all accounts', ag_fuer_gruppen: 'for {g}', ag_fuer_niemand: 'not shared with anyone', ag_openclaw: 'OpenClaw',
+			ag_eigene: 'Accounts’ own agents', ag_eigene_an: 'Accounts may create their own agents', ag_teilen_an: 'Accounts may share their own agents with their groups (shared agents can only read)',
+			ag_werkzeuge_eigene: 'What own agents may do at most:', ag_ordner: 'From agents' },
+		es: { ag_titel: 'Agentes en el chat de IA', ag_einleitung: 'Además del asistente, el chat ofrece más agentes: los predefinidos de aquí y, si se permite, los propios de las cuentas. Estos agentes funcionan en Nextcloud y trabajan siempre con los permisos de la persona que habla con ellos, nunca con más. Necesitan un modelo de lenguaje con interfaz compatible con OpenAI (por ejemplo LiteLLM) que pueda usar herramientas.',
+			ag_url: 'Dirección del modelo de lenguaje (compatible con OpenAI)', ag_key: 'Clave', ag_modell: 'Modelo', ag_denken: 'Razonamiento', ag_denken_aus: 'Valor del modelo', ag_low: 'bajo (rápido)', ag_medium: 'medio', ag_high: 'alto', ag_xhigh: 'muy alto (lento)',
+			ag_status_ok: 'Conectado: modelo {m}', ag_status_nein: 'Aún no hay modelo de lenguaje: aparte del asistente no aparece ningún agente.', ag_pruefen: 'Probar conexión',
+			ag_ergebnis_ok: 'La conexión funciona.', ag_ergebnis_modell: 'La conexión funciona, pero el servidor no ofrece el modelo «{m}».', ag_ergebnis_token: 'El modelo de lenguaje rechaza la clave.', ag_ergebnis_nicht_erreichbar: 'No accesible. ¿Son correctas la dirección y la red?', ag_ergebnis_fehler: 'Respuesta inesperada del modelo de lenguaje.',
+			ag_vorgefertigt: 'Agentes predefinidos', ag_vorgefertigt_hinweis: 'Cada cuenta ve los agentes compartidos con todos o con uno de sus grupos. El comando «occ heimstart:agenten-vorlagen» crea plantillas para empezar.',
+			ag_neu: 'Nuevo agente', ag_bearbeiten: 'Editar', ag_leer: 'Aún no hay agentes predefinidos.', ag_fuer_alle: 'para todas las cuentas', ag_fuer_gruppen: 'para {g}', ag_fuer_niemand: 'no compartido con nadie', ag_openclaw: 'OpenClaw',
+			ag_eigene: 'Agentes propios de las cuentas', ag_eigene_an: 'Las cuentas pueden crear sus propios agentes', ag_teilen_an: 'Las cuentas pueden compartir sus agentes con sus grupos (los agentes compartidos solo pueden leer)',
+			ag_werkzeuge_eigene: 'Lo que pueden hacer como máximo los agentes propios:', ag_ordner: 'De agentes' },
+		fr: { ag_titel: 'Agents dans le chat IA', ag_einleitung: "En plus de l'assistant, le chat propose d'autres agents : des agents prêts à l'emploi définis ici et, si c'est permis, ceux des comptes. Ces agents tournent dans Nextcloud et travaillent toujours avec les droits de la personne qui leur parle, jamais plus. Ils ont besoin d'un modèle de langage avec une interface compatible OpenAI (par exemple LiteLLM) capable d'appeler des outils.",
+			ag_url: 'Adresse du modèle de langage (compatible OpenAI)', ag_key: 'Clé', ag_modell: 'Modèle', ag_denken: 'Raisonnement', ag_denken_aus: 'Valeur du modèle', ag_low: 'faible (rapide)', ag_medium: 'moyen', ag_high: 'élevé', ag_xhigh: 'très élevé (lent)',
+			ag_status_ok: 'Connecté : modèle {m}', ag_status_nein: "Pas encore de modèle de langage : à part l'assistant, aucun agent n'apparaît.", ag_pruefen: 'Tester la connexion',
+			ag_ergebnis_ok: 'La connexion fonctionne.', ag_ergebnis_modell: "La connexion fonctionne, mais le serveur ne propose pas le modèle « {m} ».", ag_ergebnis_token: 'Le modèle de langage refuse la clé.', ag_ergebnis_nicht_erreichbar: "Injoignable. L'adresse et le réseau sont-ils corrects ?", ag_ergebnis_fehler: 'Réponse inattendue du modèle de langage.',
+			ag_vorgefertigt: "Agents prêts à l'emploi", ag_vorgefertigt_hinweis: "Chaque compte voit les agents partagés avec tous ou avec l'un de ses groupes. La commande « occ heimstart:agenten-vorlagen » crée des modèles pour commencer.",
+			ag_neu: 'Nouvel agent', ag_bearbeiten: 'Modifier', ag_leer: "Pas encore d'agent prêt à l'emploi.", ag_fuer_alle: 'pour tous les comptes', ag_fuer_gruppen: 'pour {g}', ag_fuer_niemand: 'partagé avec personne', ag_openclaw: 'OpenClaw',
+			ag_eigene: 'Agents propres des comptes', ag_eigene_an: 'Les comptes peuvent créer leurs propres agents', ag_teilen_an: 'Les comptes peuvent partager leurs agents avec leurs groupes (les agents partagés peuvent seulement lire)',
+			ag_werkzeuge_eigene: 'Ce que les agents propres peuvent faire au maximum :', ag_ordner: 'Des agents' }
+	};
+	Object.keys(TEXTE_AGENTEN).forEach(function (l) { Object.keys(TEXTE_AGENTEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AGENTEN[l][k]; }); });
 	function t(k) {
 		var tabelle = TEXTE[String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase()] || TEXTE.de;
-		return tabelle[k];
+		return tabelle[k] !== undefined ? tabelle[k] : TEXTE.de[k];
 	}
 	function el(tag, cls, text) {
 		var e = document.createElement(tag);
@@ -279,6 +314,177 @@
 		});
 	}
 
+	// ---------- Agenten: Sprachmodell, vorgefertigte Agenten, Regeln für eigene ----------
+	function agentenBereich() {
+		var E = window.HeimstartAgentEditor;
+		if (!E) { return; }
+		var box = el('div', 'hs-verw-agenten');
+		box.appendChild(el('h2', 'hs-verw-abstand2', 'Heimstart – ' + t('ag_titel')));
+		box.appendChild(el('p', 'settings-hint', t('ag_einleitung')));
+		var stand = el('p', 'hs-verw-stand');
+		stand.setAttribute('role', 'status');
+		box.appendChild(stand);
+
+		function feld(beschriftung, eingabe) {
+			var z = el('label', 'hs-verw-feld');
+			z.appendChild(el('span', 'hs-verw-feldname', beschriftung));
+			z.appendChild(eingabe);
+			box.appendChild(z);
+			return eingabe;
+		}
+		var url = el('input'); url.type = 'url'; url.placeholder = 'http://litellm:4000/v1';
+		feld(t('ag_url'), url);
+		var key = el('input'); key.type = 'password'; key.autocomplete = 'new-password';
+		feld(t('ag_key'), key);
+		var modell = el('input'); modell.type = 'text'; modell.setAttribute('list', 'hs-verw-modelle'); modell.autocomplete = 'off';
+		var modellListe = el('datalist'); modellListe.id = 'hs-verw-modelle';
+		feld(t('ag_modell'), modell).parentNode.appendChild(modellListe);
+		var denken = el('select');
+		[['', t('ag_denken_aus')], ['low', t('ag_low')], ['medium', t('ag_medium')], ['high', t('ag_high')], ['xhigh', t('ag_xhigh')]].forEach(function (p) {
+			var o = el('option', '', p[1]); o.value = p[0]; denken.appendChild(o);
+		});
+		feld(t('ag_denken'), denken);
+		var zeile = el('div', 'hs-verw-knoepfe');
+		var speichernKnopf = el('button', 'primary', t('chat_speichern')); speichernKnopf.type = 'button';
+		var pruefKnopf = el('button', '', t('ag_pruefen')); pruefKnopf.type = 'button';
+		var ausgabe = el('span', 'hs-verw-ausgabe'); ausgabe.setAttribute('role', 'status');
+		zeile.appendChild(speichernKnopf); zeile.appendChild(pruefKnopf); zeile.appendChild(ausgabe);
+		box.appendChild(zeile);
+
+		// Vorgefertigte Agenten
+		box.appendChild(el('h3', 'hs-verw-abschnitt hs-verw-abstand', t('ag_vorgefertigt')));
+		box.appendChild(el('p', 'settings-hint', t('ag_vorgefertigt_hinweis')));
+		var liste = el('ul', 'hs-verw-liste hs-verw-agentenliste');
+		box.appendChild(liste);
+		var neuZeile = el('div', 'hs-verw-knoepfe');
+		var neuKnopf = el('button', '', '+ ' + t('ag_neu')); neuKnopf.type = 'button';
+		neuZeile.appendChild(neuKnopf);
+		box.appendChild(neuZeile);
+		var editor = el('div', 'hs-verw-editor');
+		editor.hidden = true;
+		box.appendChild(editor);
+
+		// Eigene Agenten der Konten
+		box.appendChild(el('h3', 'hs-verw-abschnitt hs-verw-abstand', t('ag_eigene')));
+		function haken(beschriftung, info) {
+			var z = el('label', 'hs-verw-label hs-verw-haken-zeile');
+			var b = el('input'); b.type = 'checkbox';
+			z.appendChild(b);
+			var tx = el('span', 'hs-verw-text');
+			tx.appendChild(el('span', 'hs-verw-name', beschriftung));
+			if (info) { tx.appendChild(el('span', 'hs-verw-info', info)); }
+			z.appendChild(tx);
+			return { zeile: z, box: b };
+		}
+		var eigene = haken(t('ag_eigene_an')), teilen = haken(t('ag_teilen_an'));
+		box.appendChild(eigene.zeile);
+		box.appendChild(teilen.zeile);
+		box.appendChild(el('p', 'hs-verw-feldname hs-verw-unter', t('ag_werkzeuge_eigene')));
+		var wListe = el('div', 'hs-verw-werkzeuge');
+		box.appendChild(wListe);
+		var regelAusgabe = el('p', 'hs-verw-ausgabe'); regelAusgabe.setAttribute('role', 'status');
+		box.appendChild(regelAusgabe);
+		wurzel.appendChild(box);
+
+		var d = null, werkzeugHaken = {};
+		function ausgeben(ziel, text, fehler) { ziel.textContent = text; ziel.className = 'hs-verw-ausgabe' + (fehler ? ' hs-verw-fehler' : ''); }
+		function laden() {
+			return fetch(adresse('/apps/heimstart/agenten/verwaltung'), { credentials: 'same-origin', headers: kopf() })
+				.then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+				.then(function (x) { d = x; zeichnen(); return x; });
+		}
+		function zeichnen() {
+			stand.textContent = d.verbunden ? t('ag_status_ok').replace('{m}', d.modell) : t('ag_status_nein');
+			stand.className = 'hs-verw-stand ' + (d.verbunden ? 'hs-verw-ok' : 'hs-verw-offen');
+			key.placeholder = d.keyGesetzt ? t('chat_token_gesetzt') : '';
+			eigene.box.checked = !!d.eigene;
+			teilen.box.checked = !!d.teilen;
+			wListe.textContent = '';
+			werkzeugHaken = {};
+			d.werkzeuge.forEach(function (w) {
+				var h = haken(E.text('w_' + w.id), w.verfuegbar === false ? E.text('nicht_da') : E.text('i_' + w.id).replace('{o}', t('ag_ordner')));
+				h.box.checked = d.werkzeugeEigene.indexOf(w.id) >= 0;
+				h.box.addEventListener('change', regelnSpeichern);
+				werkzeugHaken[w.id] = h.box;
+				wListe.appendChild(h.zeile);
+			});
+			listeZeichnen();
+		}
+		var gruppenName = {};
+		function listeZeichnen() {
+			(d.gruppen || []).forEach(function (g) { gruppenName[g.id] = g.name; });
+			liste.textContent = '';
+			if (!d.vorgefertigte.length) { liste.appendChild(el('li', 'hs-verw-leer', t('ag_leer'))); }
+			d.vorgefertigte.forEach(function (a) {
+				var li = el('li', 'hs-verw-zeile');
+				var z = el('div', 'hs-verw-label hs-verw-agent');
+				z.appendChild(E.symbol(a, 'mittel'));
+				var tx = el('span', 'hs-verw-text');
+				var nm = el('span', 'hs-verw-name', a.name);
+				if (a.motor === 'openclaw') { nm.appendChild(el('span', 'hs-verw-marke', t('ag_openclaw'))); }
+				tx.appendChild(nm);
+				var fuer = a.freigabe && a.freigabe.alle ? t('ag_fuer_alle')
+					: (a.freigabe && a.freigabe.gruppen.length ? t('ag_fuer_gruppen').replace('{g}', a.freigabe.gruppen.map(function (g) { return gruppenName[g] || g; }).join(', ')) : t('ag_fuer_niemand'));
+				tx.appendChild(el('span', 'hs-verw-info', (a.beschreibung ? a.beschreibung + ' · ' : '') + fuer));
+				z.appendChild(tx);
+				var b = el('button', 'hs-verw-bearbeiten', t('ag_bearbeiten')); b.type = 'button';
+				b.addEventListener('click', function () { editorOeffnen(a); });
+				z.appendChild(b);
+				li.appendChild(z);
+				liste.appendChild(li);
+			});
+		}
+		function editorOeffnen(a) {
+			editor.hidden = false;
+			neuZeile.hidden = true;
+			E.oeffnen(editor, {
+				agent: a, werkzeuge: d.werkzeuge, gruppen: d.gruppen, verwaltung: true, openclaw: d.openclaw, ordner: t('ag_ordner'),
+				speichern: function (daten) {
+					return fetch(adresse('/apps/heimstart/agenten' + (a ? '/' + a.id : '')), { method: a ? 'PUT' : 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify({ agent: daten }) })
+						.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: null }; }); })
+						.then(function (x) { if (!x.ok) { throw (x.j && x.j.fehler) || 'fehler'; } schliessen(); return laden(); });
+				},
+				loeschen: a ? function () {
+					return fetch(adresse('/apps/heimstart/agenten/' + a.id), { method: 'DELETE', credentials: 'same-origin', headers: kopf() })
+						.then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } schliessen(); return laden(); });
+				} : null,
+				schliessen: schliessen
+			});
+			editor.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+		}
+		function schliessen() { editor.hidden = true; editor.textContent = ''; neuZeile.hidden = false; }
+		neuKnopf.addEventListener('click', function () { editorOeffnen(null); });
+
+		function alles() {
+			return { url: url.value.trim(), key: key.value, modell: modell.value.trim(), denken: denken.value, eigene: eigene.box.checked, teilen: teilen.box.checked,
+				werkzeugeEigene: Object.keys(werkzeugHaken).filter(function (g) { return werkzeugHaken[g].checked; }) };
+		}
+		function senden(ziel) {
+			return fetch(adresse('/apps/heimstart/agenten/verwaltung'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify(alles()) })
+				.then(function (r) { if (r.status === 400) { throw new Error('adresse'); } if (!r.ok) { throw new Error('http'); } ausgeben(ziel, t('gespeichert')); key.value = ''; return laden(); })
+				.catch(function (e) { ausgeben(ziel, e && e.message === 'adresse' ? t('adresse_falsch') : t('speichern_fehler'), true); });
+		}
+		function regelnSpeichern() { senden(regelAusgabe); }
+		eigene.box.addEventListener('change', regelnSpeichern);
+		teilen.box.addEventListener('change', regelnSpeichern);
+		speichernKnopf.addEventListener('click', function () { senden(ausgabe); });
+		pruefKnopf.addEventListener('click', function () {
+			ausgeben(ausgabe, '…');
+			fetch(adresse('/apps/heimstart/agenten/pruefen'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify({ url: url.value.trim(), key: key.value }) })
+				.then(function (r) { return r.json(); })
+				.then(function (x) {
+					modellListe.textContent = '';
+					(x.modelle || []).forEach(function (m) { var o = el('option'); o.value = m; modellListe.appendChild(o); });
+					var m = modell.value.trim();
+					if (x.ergebnis === 'ok' && m && x.modelle && x.modelle.length && x.modelle.indexOf(m) < 0) { ausgeben(ausgabe, t('ag_ergebnis_modell').replace('{m}', m), true); return; }
+					ausgeben(ausgabe, t('ag_ergebnis_' + x.ergebnis) || t('ag_ergebnis_fehler'), x.ergebnis !== 'ok');
+				})
+				.catch(function () { ausgeben(ausgabe, t('ag_ergebnis_fehler'), true); });
+		});
+		laden().then(function (x) { url.value = x.url || ''; modell.value = x.modell || ''; denken.value = x.denken || ''; })
+			.catch(function () { ausgeben(ausgabe, t('speichern_fehler'), true); });
+	}
+
 	function start() {
 		wurzel = document.getElementById('heimstart-verwaltung');
 		if (!wurzel) { return; }
@@ -306,6 +512,7 @@
 		liste = el('ul', 'hs-verw-liste');
 		wurzel.appendChild(liste);
 		chatBereich();
+		agentenBereich();
 		laden();
 	}
 

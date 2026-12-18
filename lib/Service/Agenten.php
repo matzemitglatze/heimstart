@@ -1,0 +1,429 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OCA\Heimstart\Service;
+
+use OCA\Heimstart\AppInfo\Application;
+use OCP\AppFramework\Utility\ITimeFactory;
+use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\IAppConfig;
+use OCP\IDBConnection;
+use OCP\IGroupManager;
+use OCP\IUserManager;
+
+/**
+ * Agenten im KI-Chat (18.12.2026, Matthias: „Gleich A und B zusammen umsetzen“).
+ *
+ * - **Vorgefertigt (A):** legt der Administrator an (Verwaltungsseite oder `occ heimstart:agenten-vorlagen`) und gibt sie für alle
+ *   oder für Gruppen frei. Unterbau „nextcloud“ (eigener Lauf, Rechte der fragenden Person) oder „openclaw“ (ein Agent im Gateway,
+ *   arbeitet mit dem Konto des Assistenten; nur der Administrator kann das wählen).
+ * - **Eigene (B):** legt jedes Konto selbst an, wenn der Administrator es erlaubt, und teilt sie mit seinen Gruppen. Unterbau immer
+ *   „nextcloud“. Wer einen geteilten Agenten nutzt, nutzt ihn mit den eigenen Rechten; geteilt wird nur das Rezept, nie Daten.
+ * - **Der Assistent (Agent 0):** OpenClaw wie bisher, steht in keiner Tabelle, nur wenn das Gateway verbunden ist.
+ *
+ * App-Einstellungen: agenten_eigene (1/0, Konten dürfen eigene anlegen), agenten_teilen (1/0, mit ihren Gruppen teilen),
+ * agenten_werkzeuge (Werkzeug-Gruppen, die eigene Agenten haben dürfen; leer/fehlt = alle).
+ */
+class Agenten {
+	public const ASSISTENT = 0;
+	public const FARBEN = ['blau', 'gruen', 'orange', 'rot', 'lila', 'tuerkis', 'gelb', 'grau'];
+	public const MAX_NAME = 40;
+	public const MAX_BESCHREIBUNG = 200;
+	public const MAX_ANWEISUNG = 8000;
+	/** So viele Agenten antworten höchstens auf eine Nachricht (mehrere @-Erwähnungen) */
+	public const MAX_ANTWORTER = 3;
+
+	public function __construct(
+		private IDBConnection $db,
+		private ITimeFactory $zeit,
+		private IGroupManager $gruppen,
+		private IUserManager $nutzer,
+		private IAppConfig $config,
+		private Assistent $assistent,
+		private Sprachmodell $modell,
+	) {
+	}
+
+	// ---------- Einstellungen ----------
+
+	public function eigeneErlaubt(): bool {
+		return $this->config->getValueString(Application::APP_ID, 'agenten_eigene', '1') !== '0';
+	}
+
+	public function teilenErlaubt(): bool {
+		return $this->config->getValueString(Application::APP_ID, 'agenten_teilen', '1') !== '0';
+	}
+
+	/** @return list<string> Werkzeug-Gruppen, die eigene Agenten der Konten haben dürfen */
+	public function werkzeugeFuerEigene(): array {
+		$alle = array_keys(Werkzeuge::GRUPPEN);
+		if (!$this->config->hasKey(Application::APP_ID, 'agenten_werkzeuge')) {
+			return $alle;
+		}
+		$wert = $this->config->getValueString(Application::APP_ID, 'agenten_werkzeuge', '');
+		return array_values(array_intersect($alle, array_filter(array_map('trim', explode(',', $wert)))));
+	}
+
+	public function istAdmin(string $uid): bool {
+		return $this->gruppen->isAdmin($uid);
+	}
+
+	/** @return list<string> */
+	public function gruppenVon(string $uid): array {
+		$nutzer = $this->nutzer->get($uid);
+		return $nutzer === null ? [] : $this->gruppen->getUserGroupIds($nutzer);
+	}
+
+	// ---------- Lesen ----------
+
+	/** @return array<string, mixed> */
+	private function aus(array $z): array {
+		$freigabe = json_decode((string)($z['freigabe'] ?? ''), true);
+		return [
+			'id' => (int)$z['id'],
+			'besitzer' => (string)$z['besitzer'],
+			'vorgefertigt' => (int)$z['vorgefertigt'] === 1,
+			'name' => (string)$z['name'],
+			'symbol' => (string)($z['symbol'] ?? ''),
+			'farbe' => (string)($z['farbe'] ?? 'blau'),
+			'beschreibung' => (string)($z['beschreibung'] ?? ''),
+			'anweisung' => (string)($z['anweisung'] ?? ''),
+			'werkzeuge' => array_values(array_filter(explode(',', (string)($z['werkzeuge'] ?? '')))),
+			'freigabe' => [
+				'alle' => is_array($freigabe) && !empty($freigabe['alle']),
+				'gruppen' => is_array($freigabe) && is_array($freigabe['gruppen'] ?? null) ? array_values(array_map('strval', $freigabe['gruppen'])) : [],
+			],
+			'motor' => (string)$z['motor'] === 'openclaw' ? 'openclaw' : 'nextcloud',
+			'ziel' => (string)($z['ziel'] ?? ''),
+			'erstellt' => (int)$z['erstellt'],
+			'geaendert' => (int)$z['geaendert'],
+		];
+	}
+
+	/** Der Assistent (OpenClaw) als Agent 0, wenn das Gateway eingetragen ist */
+	public function assistent(): ?array {
+		if (!$this->assistent->konfiguriert()) {
+			return null;
+		}
+		$name = 'Assistent';
+		try {
+			$name = $this->config->getValueString(Application::APP_ID, 'assistent_name', 'Assistent') ?: 'Assistent';
+		} catch (\Throwable $e) {
+			// Vorgabe
+		}
+		return ['id' => self::ASSISTENT, 'besitzer' => '', 'vorgefertigt' => true, 'name' => $name, 'symbol' => '', 'farbe' => 'assistent',
+			'beschreibung' => '', 'anweisung' => '', 'werkzeuge' => [], 'freigabe' => ['alle' => true, 'gruppen' => []], 'motor' => 'openclaw',
+			'ziel' => '', 'erstellt' => 0, 'geaendert' => 0];
+	}
+
+	/** @return list<array<string, mixed>> */
+	private function zeilen(?bool $vorgefertigt = null): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from('hs_agenten')->orderBy('name', 'ASC')->setMaxResults(2000);
+		if ($vorgefertigt !== null) {
+			$qb->where($qb->expr()->eq('vorgefertigt', $qb->createNamedParameter($vorgefertigt ? 1 : 0, IQueryBuilder::PARAM_INT)));
+		}
+		$ergebnis = $qb->executeQuery();
+		$zeilen = $ergebnis->fetchAll();
+		$ergebnis->closeCursor();
+		return array_map(fn (array $z): array => $this->aus($z), $zeilen);
+	}
+
+	public function holen(int $id): ?array {
+		if ($id === self::ASSISTENT) {
+			return $this->assistent();
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('*')->from('hs_agenten')->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		$ergebnis = $qb->executeQuery();
+		$z = $ergebnis->fetch();
+		$ergebnis->closeCursor();
+		return $z === false ? null : $this->aus($z);
+	}
+
+	/** Ist der Unterbau dieses Agenten gerade eingerichtet? */
+	private function lauffaehig(array $a): bool {
+		return $a['motor'] === 'openclaw' ? $this->assistent->konfiguriert() : $this->modell->konfiguriert();
+	}
+
+	/**
+	 * Alle Agenten, die dieses Konto benutzen darf, in der Reihenfolge der Auswahl: der Assistent, vorgefertigte, eigene, geteilte.
+	 * Jeder Eintrag bekommt zusätzlich: eigen (darf bearbeiten), von (Anzeigename, wer ihn geteilt hat).
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	public function sichtbar(string $uid): array {
+		$meine = $this->gruppenVon($uid);
+		$liste = [[], [], [], []];
+		$assistent = $this->assistent();
+		if ($assistent !== null) {
+			$liste[0][] = $assistent + ['eigen' => false, 'von' => ''];
+		}
+		foreach ($this->zeilen() as $a) {
+			if (!$this->lauffaehig($a)) {
+				continue;
+			}
+			$fuerMich = $a['freigabe']['alle'] || array_intersect($meine, $a['freigabe']['gruppen']) !== [];
+			if ($a['vorgefertigt']) {
+				if ($fuerMich) {
+					$liste[1][] = $a + ['eigen' => false, 'von' => ''];
+				}
+			} elseif ($a['besitzer'] === $uid) {
+				$liste[2][] = $a + ['eigen' => true, 'von' => ''];
+			} elseif ($fuerMich && $this->teilenErlaubt()) {
+				$liste[3][] = $a + ['eigen' => false, 'von' => (string)($this->nutzer->get($a['besitzer'])?->getDisplayName() ?? $a['besitzer'])];
+			}
+		}
+		return array_merge(...$liste);
+	}
+
+	/** Ein Agent, den dieses Konto benutzen darf */
+	public function fuer(string $uid, int $id, ?array $sichtbar = null): ?array {
+		foreach ($sichtbar ?? $this->sichtbar($uid) as $a) {
+			if ($a['id'] === $id) {
+				return $a;
+			}
+		}
+		return null;
+	}
+
+	/** Mit wem ein neues Gespräch beginnt: der Assistent, sonst der erste vorgefertigte, sonst der erste überhaupt */
+	public function standard(string $uid, ?array $sichtbar = null): ?int {
+		$sichtbar ??= $this->sichtbar($uid);
+		return $sichtbar === [] ? null : $sichtbar[0]['id'];
+	}
+
+	/** Für die Verwaltungsseite */
+	public function vorgefertigte(): array {
+		return $this->zeilen(true);
+	}
+
+	// ---------- Werkzeuge ----------
+
+	/**
+	 * Welche Werkzeug-Gruppen dieser Agent für dieses Konto wirklich hat: die eingestellten, bei eigenen Agenten nur die vom Administrator
+	 * erlaubten, und bei Agenten, die ein anderes Konto geteilt hat, nur lesende (eine fremde Anweisung soll nichts anlegen können).
+	 *
+	 * @return list<string>
+	 */
+	public function wirksameWerkzeuge(array $agent, string $uid): array {
+		if ($agent['motor'] !== 'nextcloud') {
+			return [];
+		}
+		$gruppen = $agent['werkzeuge'];
+		if (!$agent['vorgefertigt']) {
+			$gruppen = array_intersect($gruppen, $this->werkzeugeFuerEigene());
+			if ($agent['besitzer'] !== $uid) {
+				$gruppen = array_diff($gruppen, Werkzeuge::SCHREIBEND);
+			}
+		}
+		return array_values(array_intersect(array_keys(Werkzeuge::GRUPPEN), $gruppen));
+	}
+
+	// ---------- @-Erwähnungen ----------
+
+	/**
+	 * Welche Agenten eine Nachricht anspricht („@Schreibhilfe kannst du …“), in der Reihenfolge der Nennung, jeder einmal, höchstens drei.
+	 * Nur Nachrichten von Menschen werden so gelesen: Antworten von Agenten lösen nie einen anderen Agenten aus.
+	 *
+	 * @param list<array<string, mixed>> $sichtbar
+	 * @return list<int>
+	 */
+	public static function erwaehnungen(string $text, array $sichtbar): array {
+		$namen = array_map(static fn (array $a): array => [$a['id'], mb_strtolower($a['name'])], $sichtbar);
+		usort($namen, static fn (array $x, array $y): int => mb_strlen($y[1]) <=> mb_strlen($x[1]));   // längster Name zuerst
+		$gefunden = [];
+		$klein = mb_strtolower($text);
+		$pos = 0;
+		while (($pos = mb_strpos($klein, '@', $pos)) !== false) {
+			$vorher = $pos > 0 ? mb_substr($klein, $pos - 1, 1) : ' ';
+			$pos++;
+			if (preg_match('/[\p{L}\p{N}._-]/u', $vorher) === 1) {
+				continue;   // E-Mail-Adresse, kein Aufruf
+			}
+			$rest = mb_substr($klein, $pos, 80);
+			foreach ($namen as [$id, $name]) {
+				if ($name !== '' && str_starts_with($rest, $name)) {
+					$danach = mb_substr($rest, mb_strlen($name), 1);
+					if ($danach === '' || preg_match('/[\p{L}\p{N}_]/u', $danach) !== 1) {
+						if (!in_array($id, $gefunden, true)) {
+							$gefunden[] = $id;
+						}
+						break;
+					}
+				}
+			}
+			if (count($gefunden) >= self::MAX_ANTWORTER) {
+				break;
+			}
+		}
+		return $gefunden;
+	}
+
+	// ---------- Schreiben ----------
+
+	/**
+	 * Anlegen ($id null) oder ändern. Gibt den Agenten zurück oder einen Fehlercode.
+	 *
+	 * @param array<string, mixed> $d name, symbol, farbe, beschreibung, anweisung, werkzeuge (Liste), freigabe {alle, gruppen}, motor, ziel, vorgefertigt
+	 * @return array<string, mixed>|string
+	 */
+	public function speichern(string $uid, ?int $id, array $d, bool $ausVerwaltung = false): array|string {
+		$admin = $this->istAdmin($uid);
+		$alt = null;
+		if ($id !== null) {
+			$alt = $this->holen($id);
+			if ($alt === null || $id === self::ASSISTENT) {
+				return 'nicht_gefunden';
+			}
+			if ($alt['vorgefertigt'] ? !$admin : $alt['besitzer'] !== $uid) {
+				return 'nicht_erlaubt';
+			}
+			$vorgefertigt = $alt['vorgefertigt'];
+		} else {
+			$vorgefertigt = $admin && $ausVerwaltung;
+			if (!$vorgefertigt && !$this->eigeneErlaubt()) {
+				return 'nicht_erlaubt';
+			}
+		}
+
+		$name = trim(preg_replace('/\s+/u', ' ', (string)($d['name'] ?? '')) ?? '');
+		if ($name === '') {
+			return 'name_fehlt';
+		}
+		if (mb_strlen($name) > self::MAX_NAME) {
+			return 'zu_lang';
+		}
+		if (preg_match('/[@<>]/u', $name) === 1) {
+			return 'name_zeichen';
+		}
+		// Gleiche Namen machen @-Erwähnungen mehrdeutig: nicht gleich wie ein Agent, den dieses Konto sieht, oder ein vorgefertigter
+		$vergleich = $vorgefertigt ? array_merge($this->vorgefertigte(), array_filter([$this->assistent()])) : $this->sichtbar($uid);
+		foreach ($vergleich as $a) {
+			if ($a['id'] !== $id && mb_strtolower($a['name']) === mb_strtolower($name)) {
+				return 'name_doppelt';
+			}
+		}
+		$beschreibung = trim((string)($d['beschreibung'] ?? ''));
+		$anweisung = trim((string)($d['anweisung'] ?? ''));
+		if (mb_strlen($beschreibung) > self::MAX_BESCHREIBUNG || mb_strlen($anweisung) > self::MAX_ANWEISUNG) {
+			return 'zu_lang';
+		}
+		$symbol = mb_substr(trim(str_replace(['<', '>', '&'], '', (string)($d['symbol'] ?? ''))), 0, 8);
+		$farbe = in_array($d['farbe'] ?? '', self::FARBEN, true) ? (string)$d['farbe'] : 'blau';
+
+		$werkzeuge = array_values(array_intersect(array_keys(Werkzeuge::GRUPPEN), array_map('strval', (array)($d['werkzeuge'] ?? []))));
+		if (!$vorgefertigt) {
+			$werkzeuge = array_values(array_intersect($werkzeuge, $this->werkzeugeFuerEigene()));
+		}
+
+		$freigabeEin = is_array($d['freigabe'] ?? null) ? $d['freigabe'] : [];
+		$gruppen = array_values(array_unique(array_map('strval', (array)($freigabeEin['gruppen'] ?? []))));
+		if ($vorgefertigt || $admin) {
+			$gruppen = array_values(array_filter($gruppen, fn (string $g): bool => $this->gruppen->groupExists($g)));
+		} elseif ($this->teilenErlaubt()) {
+			$gruppen = array_values(array_intersect($gruppen, $this->gruppenVon($uid)));   // nur eigene Gruppen
+		} else {
+			$gruppen = [];
+		}
+		$freigabe = ['alle' => ($vorgefertigt || $admin) && !empty($freigabeEin['alle']), 'gruppen' => $gruppen];
+		if ($vorgefertigt && !$freigabe['alle'] && $gruppen === [] && $alt === null && !array_key_exists('freigabe', $d)) {
+			$freigabe['alle'] = true;
+		}
+
+		$motor = 'nextcloud';
+		$ziel = '';
+		if ($vorgefertigt && ($d['motor'] ?? '') === 'openclaw') {
+			$ziel = trim((string)($d['ziel'] ?? ''));
+			if (preg_match('#^openclaw([/:][A-Za-z0-9_-]{1,64})?$#', $ziel) !== 1) {
+				return 'ziel';
+			}
+			$motor = 'openclaw';
+			$werkzeuge = [];
+		}
+
+		$jetzt = $this->zeit->getTime();
+		$werte = [
+			'name' => $name, 'symbol' => $symbol, 'farbe' => $farbe, 'beschreibung' => $beschreibung, 'anweisung' => $anweisung,
+			'werkzeuge' => implode(',', $werkzeuge), 'freigabe' => json_encode($freigabe, JSON_UNESCAPED_UNICODE), 'motor' => $motor, 'ziel' => $ziel,
+		];
+		$qb = $this->db->getQueryBuilder();
+		if ($alt === null) {
+			$qb->insert('hs_agenten');
+			foreach ($werte + ['besitzer' => $vorgefertigt ? '' : $uid, 'erstellt' => $jetzt, 'geaendert' => $jetzt] as $spalte => $wert) {
+				$qb->setValue($spalte, $qb->createNamedParameter($wert, is_int($wert) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR));
+			}
+			$qb->setValue('vorgefertigt', $qb->createNamedParameter($vorgefertigt ? 1 : 0, IQueryBuilder::PARAM_INT));
+			$qb->executeStatement();
+			$id = $qb->getLastInsertId();
+		} else {
+			$qb->update('hs_agenten');
+			foreach ($werte + ['geaendert' => $jetzt] as $spalte => $wert) {
+				$qb->set($spalte, $qb->createNamedParameter($wert, is_int($wert) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR));
+			}
+			$qb->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+			$qb->executeStatement();
+		}
+		return $this->holen((int)$id) ?? 'nicht_gefunden';
+	}
+
+	public function loeschen(string $uid, int $id): bool {
+		$a = $this->holen($id);
+		if ($a === null || $id === self::ASSISTENT || ($a['vorgefertigt'] ? !$this->istAdmin($uid) : $a['besitzer'] !== $uid)) {
+			return false;
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('hs_agenten')->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		return $qb->executeStatement() > 0;
+	}
+
+	/** Wird ein Konto gelöscht, verschwinden seine eigenen Agenten (vorgefertigte bleiben) */
+	public function loeschenVon(string $uid): void {
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('hs_agenten')
+			->where($qb->expr()->eq('besitzer', $qb->createNamedParameter($uid)))
+			->andWhere($qb->expr()->eq('vorgefertigt', $qb->createNamedParameter(0, IQueryBuilder::PARAM_INT)));
+		$qb->executeStatement();
+	}
+
+	/**
+	 * Vorgefertigte Agenten für den Anfang anlegen (Vorlagen.php), für alle freigegeben. Nur, wenn es noch keine vorgefertigten gibt,
+	 * außer $fehlende: dann jede Vorlage, deren Name noch fehlt.
+	 *
+	 * @return int Anzahl angelegter Agenten
+	 */
+	public function vorlagenAnlegen(string $sprache, bool $fehlende = false): int {
+		$da = $this->vorgefertigte();
+		if ($da !== [] && !$fehlende) {
+			return 0;
+		}
+		$namen = array_map(static fn (array $a): string => mb_strtolower($a['name']), $da);
+		$jetzt = $this->zeit->getTime();
+		$n = 0;
+		foreach (Vorlagen::fuer($sprache) as $v) {
+			if (in_array(mb_strtolower($v['name']), $namen, true)) {
+				continue;
+			}
+			$qb = $this->db->getQueryBuilder();
+			$qb->insert('hs_agenten')->values([
+				'besitzer' => $qb->createNamedParameter(''),
+				'vorgefertigt' => $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT),
+				'name' => $qb->createNamedParameter($v['name']),
+				'symbol' => $qb->createNamedParameter($v['symbol']),
+				'farbe' => $qb->createNamedParameter($v['farbe']),
+				'beschreibung' => $qb->createNamedParameter($v['beschreibung']),
+				'anweisung' => $qb->createNamedParameter($v['anweisung']),
+				'werkzeuge' => $qb->createNamedParameter(implode(',', $v['werkzeuge'])),
+				'freigabe' => $qb->createNamedParameter(json_encode(['alle' => true, 'gruppen' => []])),
+				'motor' => $qb->createNamedParameter('nextcloud'),
+				'ziel' => $qb->createNamedParameter(''),
+				'erstellt' => $qb->createNamedParameter($jetzt, IQueryBuilder::PARAM_INT),
+				'geaendert' => $qb->createNamedParameter($jetzt, IQueryBuilder::PARAM_INT),
+			]);
+			$qb->executeStatement();
+			$n++;
+		}
+		return $n;
+	}
+}

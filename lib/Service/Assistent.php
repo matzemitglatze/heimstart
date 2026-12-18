@@ -48,20 +48,22 @@ class Assistent {
 
 	/**
 	 * @param string $sitzung Kennung der Sitzung beim Assistenten (je Gespräch eine)
+	 * @param string $ziel Agent im Gateway (openclaw/<id>, seit 0.9.0 für vorgefertigte Agenten mit Unterbau OpenClaw); leer = Standard
 	 * @throws SitzungArchiviert wenn der Assistent die Sitzung inzwischen archiviert hat (dann mit neuer Sitzung wiederholen)
 	 * @throws \RuntimeException bei allen anderen Fehlern (Text ist nicht für den Nutzer bestimmt)
 	 */
-	public function fragen(string $konto, string $sitzung, string $text): string {
+	public function fragen(string $konto, string $sitzung, string $text, string $ziel = ''): string {
 		if (!$this->konfiguriert()) {
 			throw new \RuntimeException('Assistent nicht eingerichtet');
 		}
-		$agent = $this->lesen('chat_agent') ?: 'openclaw/default';
+		$agent = $ziel !== '' ? $ziel : ($this->lesen('chat_agent') ?: 'openclaw/default');
 		try {
 			$antwort = $this->clients->newClient()->post($this->url() . '/v1/chat/completions', [
 				'headers' => ['Authorization' => 'Bearer ' . $this->lesen('chat_token'), 'Content-Type' => 'application/json'],
 				'body' => json_encode([
 					'model' => $agent,
-					'user' => 'heimstart:' . $konto . ':' . $sitzung,
+					// eine Sitzung je Gespräch und Agent (der Standard behält die Form von 0.8, damit laufende Gespräche weitergehen)
+					'user' => 'heimstart:' . $konto . ':' . $sitzung . ($ziel !== '' ? ':' . $ziel : ''),
 					'messages' => [['role' => 'user', 'content' => $text]],
 				], JSON_UNESCAPED_UNICODE),
 				'timeout' => 640,
@@ -82,6 +84,35 @@ class Assistent {
 			throw new \RuntimeException('Antwort des Assistenten ohne Text');
 		}
 		return trim($inhalt);
+	}
+
+	/**
+	 * Für die Verwaltungsseite (Agenten mit Unterbau OpenClaw): welche Agenten das Gateway anbietet (openclaw/<id>).
+	 *
+	 * @return list<string>
+	 */
+	public function ziele(): array {
+		if (!$this->konfiguriert()) {
+			return [];
+		}
+		try {
+			$antwort = $this->clients->newClient()->get($this->url() . '/v1/models', [
+				'headers' => ['Authorization' => 'Bearer ' . $this->lesen('chat_token')],
+				'timeout' => 10,
+				'http_errors' => false,
+				'nextcloud' => ['allow_local_address' => true],
+			]);
+		} catch (\Throwable $e) {
+			return [];
+		}
+		$daten = json_decode((string)$antwort->getBody(), true);
+		$ziele = [];
+		foreach ((array)($daten['data'] ?? []) as $m) {
+			if (is_array($m) && is_string($m['id'] ?? null) && preg_match('#^openclaw([/:][A-Za-z0-9_-]{1,64})?$#', $m['id']) === 1) {
+				$ziele[] = $m['id'];
+			}
+		}
+		return $ziele;
 	}
 
 	/** Für die Verwaltungsseite: erreicht Nextcloud den Assistenten mit diesem Token? */

@@ -1,12 +1,14 @@
 /*
  * KI-Chat in der Kopfleiste (17.12.2026, Wunsch von Matthias): Ein Symbol ersetzt die Glocke der Benachrichtigungen und öffnet ein
  * Fenster am rechten Rand, ohne die Seite zu verlassen. Ist gerade eine Datei offen (Excel, Word, Text im Editor oder in der
- * Dateien-App), steht sie als „Kontext“ im Fenster: Der Assistent bekommt ihren Inhalt, gelesen mit den Rechten des Kontos
+ * Dateien-App), steht sie als „Kontext“ im Fenster: Der Agent bekommt ihren Inhalt, gelesen mit den Rechten des Kontos
  * (ChatController.php). Gespräche lassen sich neu beginnen, archivieren und löschen; ältere löscht der Server selbst
  * (BackgroundJob/Aufraeumen.php).
  *
- * Es ist derselbe Assistent wie in Talk, nur ein anderer Zugang: jedes Gespräch hat beim Assistenten seine eigene Sitzung.
- * Die Seite lädt dieses Skript nur, wenn der Administrator den Assistenten eingetragen hat (Listener); sonst bleibt die Glocke.
+ * Agenten (0.9.0, 18.12.2026): Oben im Fenster wählt man, mit wem man spricht: den Assistenten (OpenClaw, wie in Talk), vorgefertigte
+ * Agenten des Administrators, eigene oder mit einem geteilte. Mit @Name holt man einen weiteren Agenten ins Gespräch; es antwortet nur,
+ * wer genannt ist, und Agenten antworten nie aufeinander. Eigene Agenten legt man im Fenster an (agenteditor.js).
+ * Die Seite lädt dieses Skript nur, wenn der Assistent oder das Sprachmodell der Agenten eingerichtet ist (Listener); sonst bleibt die Glocke.
  */
 (function () {
 	'use strict';
@@ -60,6 +62,29 @@
 			vorschlag_1: "Qu'y a-t-il aujourd'hui ?", vorschlag_2: 'Aide-moi à écrire un texte', alt: "Les conversations sont supprimées après {a} jours sans nouveau message, celles archivées après {b} jours.",
 			alt_aktiv: 'Les conversations sont supprimées après {a} jours sans nouveau message.', jetzt: "à l'instant", gestern: 'hier', kopieren: 'Copier', kopiert: 'Copié', loeschen_frage: 'Supprimer la conversation ?' }
 	};
+	var TEXTE_AGENTEN = {
+		de: { agenten: 'Agenten', agent_waehlen: 'Mit wem möchtest du sprechen?', vorgefertigt: 'Für alle', eigene: 'Deine Agenten', geteilt: 'Mit dir geteilt', von: 'von {v}',
+			erstellen: 'Eigenen Agenten erstellen', at_hinweis: 'Mit @Name holst du einen weiteren Agenten ins Gespräch.', bearbeiten: 'Bearbeiten', kein_agent: 'Noch kein Agent eingerichtet.',
+			schreib_agent: 'Nachricht an {n} …', at_liste: 'Agenten vorschlagen', werkzeuge_spur: 'Benutzt',
+			spur_dateien_suchen: 'Dateien gesucht', spur_ordner_zeigen: 'Ordner angesehen', spur_datei_lesen: 'Datei gelesen', spur_datei_anlegen: 'Datei angelegt',
+			spur_termine_lesen: 'Termine gelesen', spur_termin_anlegen: 'Termin eingetragen', spur_kontakte_suchen: 'Kontakte gesucht', spur_wissen_fragen: 'Wissen befragt', spur_fehler: 'ging nicht', spur_zitat: '„{d}“' },
+		en: { agenten: 'Agents', agent_waehlen: 'Who do you want to talk to?', vorgefertigt: 'For everyone', eigene: 'Your agents', geteilt: 'Shared with you', von: 'from {v}',
+			erstellen: 'Create your own agent', at_hinweis: 'Use @name to bring another agent into the conversation.', bearbeiten: 'Edit', kein_agent: 'No agent set up yet.',
+			schreib_agent: 'Message {n} …', at_liste: 'Suggest agents', werkzeuge_spur: 'Used',
+			spur_dateien_suchen: 'searched files', spur_ordner_zeigen: 'looked into a folder', spur_datei_lesen: 'read a file', spur_datei_anlegen: 'created a file',
+			spur_termine_lesen: 'read events', spur_termin_anlegen: 'added an event', spur_kontakte_suchen: 'searched contacts', spur_wissen_fragen: 'asked the knowledge search', spur_fehler: 'failed', spur_zitat: '“{d}”' },
+		es: { agenten: 'Agentes', agent_waehlen: '¿Con quién quieres hablar?', vorgefertigt: 'Para todos', eigene: 'Tus agentes', geteilt: 'Compartidos contigo', von: 'de {v}',
+			erstellen: 'Crear tu propio agente', at_hinweis: 'Con @nombre llamas a otro agente a la conversación.', bearbeiten: 'Editar', kein_agent: 'Aún no hay ningún agente.',
+			schreib_agent: 'Mensaje para {n} …', at_liste: 'Sugerir agentes', werkzeuge_spur: 'Usado',
+			spur_dateien_suchen: 'buscó archivos', spur_ordner_zeigen: 'miró una carpeta', spur_datei_lesen: 'leyó un archivo', spur_datei_anlegen: 'creó un archivo',
+			spur_termine_lesen: 'leyó citas', spur_termin_anlegen: 'añadió una cita', spur_kontakte_suchen: 'buscó contactos', spur_wissen_fragen: 'consultó el conocimiento', spur_fehler: 'falló', spur_zitat: '«{d}»' },
+		fr: { agenten: 'Agents', agent_waehlen: 'À qui veux-tu parler ?', vorgefertigt: 'Pour tous', eigene: 'Tes agents', geteilt: 'Partagés avec toi', von: 'de {v}',
+			erstellen: 'Créer ton propre agent', at_hinweis: 'Avec @nom, tu fais entrer un autre agent dans la conversation.', bearbeiten: 'Modifier', kein_agent: "Aucun agent n'est encore configuré.",
+			schreib_agent: 'Message pour {n} …', at_liste: 'Proposer des agents', werkzeuge_spur: 'Utilisé',
+			spur_dateien_suchen: 'a cherché des fichiers', spur_ordner_zeigen: 'a regardé un dossier', spur_datei_lesen: 'a lu un fichier', spur_datei_anlegen: 'a créé un fichier',
+			spur_termine_lesen: 'a lu les rendez-vous', spur_termin_anlegen: 'a ajouté un rendez-vous', spur_kontakte_suchen: 'a cherché des contacts', spur_wissen_fragen: 'a consulté le savoir', spur_fehler: 'a échoué', spur_zitat: '« {d} »' }
+	};
+	Object.keys(TEXTE_AGENTEN).forEach(function (l) { Object.keys(TEXTE_AGENTEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AGENTEN[l][k]; }); });
 	// Heißt der Assistent nur so (Vorgabe der Mandanten), braucht der Satz einen Artikel („Schreib dem Assistenten …“); ein Name bleibt
 	var TEXTE_ROLLE = {
 		de: { schreib: 'Schreib dem Assistenten …', denkt: 'Der Assistent denkt nach …', arbeitet: 'Der Assistent arbeitet daran … das kann eine Weile dauern' },
@@ -74,6 +99,13 @@
 		if (rolle) { return rolle; }
 		var tab = TEXTE[SPRACHE] || TEXTE.de;
 		return String(tab[k] !== undefined ? tab[k] : TEXTE.de[k]).replace(/\{n\}/g, NAME);
+	}
+	// Text für einen bestimmten Agenten: der Assistent wie bisher (mit Artikel, wenn er nur „Assistent“ heißt), andere mit ihrem Namen
+	function tA(k, a) {
+		if (!a || a.id === 0) { return t(k); }
+		var tab = TEXTE[SPRACHE] || TEXTE.de;
+		if (k === 'schreib') { k = 'schreib_agent'; }
+		return String(tab[k] !== undefined ? tab[k] : TEXTE.de[k]).replace(/\{n\}/g, a.name);
 	}
 
 	// Echte Feder als CSS-Kurve (wie in apps.js); auf alten Browsern eine weiche Kurve
@@ -134,7 +166,10 @@
 		loeschen: 'M9 3h6l1 1h4v2H4V4h4l1-1zM6 8h12l-1 12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 8zm4 2v9h1.6v-9H10zm3.4 0v9H15v-9h-1.6z',
 		hoch: 'M12 4l7 7-1.4 1.4-4.6-4.6V20h-2V7.8l-4.6 4.6L5 11l7-7z',
 		datei: 'M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5L13 3.5z',
-		kopieren: 'M9 3h10a2 2 0 0 1 2 2v12h-2V5H9V3zM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z'
+		kopieren: 'M9 3h10a2 2 0 0 1 2 2v12h-2V5H9V3zM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
+		stift: 'M4 17.2V20h2.8l8.3-8.3-2.8-2.8L4 17.2zM19.7 7.1a1 1 0 0 0 0-1.4l-1.4-1.4a1 1 0 0 0-1.4 0l-1.3 1.3 2.8 2.8 1.3-1.3z',
+		runter: 'M7 9.5l5 5 5-5-1.4-1.4L12 11.7 8.4 8.1 7 9.5z',
+		haken: 'M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7l-9.2 9.2z'
 	};
 
 	// ---------- Kleines, sicheres Markdown (wie kichat.js: erst alles maskieren, dann wenige Regeln) ----------
@@ -153,15 +188,35 @@
 			var zeilen = esc(teil).split('\n'), liste = null, absatz = [];
 			function absatzZu() { if (absatz.length) { html += '<p>' + inline(absatz.join('<br>')) + '</p>'; absatz = []; } }
 			function listeZu() { if (liste) { html += '</' + liste + '>'; liste = null; } }
-			zeilen.forEach(function (z) {
+			// Tabellen (| a | b | mit Trennzeile |---|): Agenten antworten gern so
+			var IST_ZEILE = /^\s*\|.*\|\s*$/, IST_TRENNER = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+			function zellen(z) { return z.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return inline(c.trim()); }); }
+			var tabelle = null;
+			function tabelleZu() {
+				if (!tabelle) { return; }
+				html += '<div class="hs-chat-tabelle"><table><thead><tr>' + tabelle.kopf.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>'
+					+ tabelle.zeilen.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+				tabelle = null;
+			}
+			zeilen.forEach(function (z, i) {
 				var m;
+				if (tabelle) {
+					if (tabelle.trenner && IST_TRENNER.test(z)) { tabelle.trenner = false; return; }
+					if (IST_ZEILE.test(z)) { tabelle.zeilen.push(zellen(z)); return; }
+					tabelleZu();
+				}
+				if (IST_ZEILE.test(z) && i + 1 < zeilen.length && IST_TRENNER.test(zeilen[i + 1]) && /\|/.test(zeilen[i + 1])) {
+					absatzZu(); listeZu();
+					tabelle = { kopf: zellen(z), zeilen: [], trenner: true };
+					return;
+				}
 				if ((m = /^\s*[-*•]\s+(.*)$/.exec(z))) { absatzZu(); if (liste !== 'ul') { listeZu(); html += '<ul>'; liste = 'ul'; } html += '<li>' + inline(m[1]) + '</li>'; }
 				else if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(z))) { absatzZu(); if (liste !== 'ol') { listeZu(); html += '<ol>'; liste = 'ol'; } html += '<li>' + inline(m[1]) + '</li>'; }
 				else if ((m = /^\s*#{1,6}\s+(.*)$/.exec(z))) { absatzZu(); listeZu(); html += '<p class="hs-chat-ueberschrift">' + inline(m[1]) + '</p>'; }
 				else if (/^\s*$/.test(z)) { absatzZu(); listeZu(); }
 				else { listeZu(); absatz.push(z); }
 			});
-			absatzZu(); listeZu();
+			tabelleZu(); absatzZu(); listeZu();
 		});
 		return html;
 	}
@@ -179,8 +234,14 @@
 
 	// ---------- Zustand ----------
 	var verlaufKnopfEl = null, wurzel = null, knopf = null, kopfTitel = null, verlaufBox = null, listeBox = null, kontextBox = null, eingabe = null, sendeKnopf = null, archivKnopf = null, zurueckKnopf = null, formular = null;
+	var leiste = null, agentKnopf = null, agentenBox = null, editorBox = null, atBox = null;
 	var offen = false, ansicht = 'chat';
-	var aktuell = { id: null, titel: '', nachrichten: [] };   // das gezeigte Gespräch (id null: neu, noch nicht angelegt)
+	var aktuell = { id: null, titel: '', nachrichten: [], agent: null };   // das gezeigte Gespräch (id null: neu, noch nicht angelegt)
+	// Agenten (GET /agenten): Liste, Vorgabe, was das Konto darf. gewaehlt: Agent für das nächste neue Gespräch
+	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '' };
+	var gewaehlt = parseInt(lies('hsChatAgent') || '', 10);
+	if (isNaN(gewaehlt)) { gewaehlt = null; }
+	var bearbeitet = null;                                    // Agent im Formular (null: neu)
 	var alleChats = [];
 	var wartet = false;                                       // eine Antwort ist unterwegs
 	var abfrage = null;                                       // Zeitgeber der Abfrage, solange eine Antwort aussteht
@@ -219,7 +280,7 @@
 		wurzel.style.setProperty('--hs-chat-feder', feder(0.82, 0.5));
 
 		var kopf = el('header', 'hs-chat-kopf');
-		zurueckKnopf = ikon('zurueck', t('zurueck'), function () { ansichtWechseln('chat'); });
+		zurueckKnopf = ikon('zurueck', t('zurueck'), function () { ansichtWechseln(ansicht === 'editor' ? 'agenten' : 'chat'); });
 		zurueckKnopf.hidden = true;
 		var verlaufKnopf = ikon('liste', t('verlauf'), function () { listeOeffnen(); });
 		verlaufKnopf.classList.add('hs-chat-verlaufknopf');
@@ -232,9 +293,16 @@
 		[zurueckKnopf, verlaufKnopf, kopfTitel, archivKnopf, neuKnopf, zuKnopf].forEach(function (k) { kopf.appendChild(k); });
 		wurzel.appendChild(kopf);
 
+		// Leiste unter dem Kopf: mit wem man spricht (Auswahl), daneben der Kontext (offene Datei)
+		leiste = el('div', 'hs-chat-leiste');
+		agentKnopf = el('button', 'hs-chat-agentwahl');
+		agentKnopf.type = 'button';
+		agentKnopf.addEventListener('click', function () { agentenOeffnen(); });
+		leiste.appendChild(agentKnopf);
 		kontextBox = el('div', 'hs-chat-kontext');
 		kontextBox.hidden = true;
-		wurzel.appendChild(kontextBox);
+		leiste.appendChild(kontextBox);
+		wurzel.appendChild(leiste);
 
 		verlaufBox = el('div', 'hs-chat-verlauf');
 		verlaufBox.setAttribute('role', 'log');
@@ -244,6 +312,12 @@
 		listeBox = el('div', 'hs-chat-liste');
 		listeBox.hidden = true;
 		wurzel.appendChild(listeBox);
+		agentenBox = el('div', 'hs-chat-liste hs-chat-agenten');
+		agentenBox.hidden = true;
+		wurzel.appendChild(agentenBox);
+		editorBox = el('div', 'hs-chat-liste hs-chat-editor');
+		editorBox.hidden = true;
+		wurzel.appendChild(editorBox);
 
 		formular = el('form', 'hs-chat-eingabe');
 		eingabe = el('textarea');
@@ -256,12 +330,20 @@
 		sendeKnopf.disabled = true;
 		sendeKnopf.setAttribute('aria-label', t('senden'));
 		sendeKnopf.appendChild(svg(PFADE.hoch, true));
+		atBox = el('div', 'hs-chat-at');
+		atBox.hidden = true;
+		atBox.setAttribute('role', 'listbox');
+		atBox.setAttribute('aria-label', t('at_liste'));
+		formular.appendChild(atBox);
 		formular.appendChild(eingabe);
 		formular.appendChild(sendeKnopf);
 		wurzel.appendChild(formular);
 
-		eingabe.addEventListener('input', function () { wachsen(); sendeKnopf.disabled = wartet || !eingabe.value.trim(); });
+		eingabe.addEventListener('input', function () { wachsen(); sendeKnopf.disabled = wartet || !eingabe.value.trim(); atPruefen(); });
+		eingabe.addEventListener('click', atPruefen);
+		eingabe.addEventListener('blur', function () { setTimeout(atZu, 150); });
 		eingabe.addEventListener('keydown', function (e) {
+			if (atOffen() && atTaste(e)) { return; }
 			if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); formular.requestSubmit(); }
 		});
 		formular.addEventListener('submit', function (e) {
@@ -269,7 +351,13 @@
 			var text = eingabe.value.trim();
 			if (text && !wartet) { eingabe.value = ''; wachsen(); sendeKnopf.disabled = true; senden(text); }
 		});
-		wurzel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); oeffnen(false); } });
+		wurzel.addEventListener('keydown', function (e) {
+			if (e.key !== 'Escape') { return; }
+			e.stopPropagation();
+			if (atOffen()) { atZu(); return; }
+			if (ansicht !== 'chat') { ansichtWechseln(ansicht === 'editor' ? 'agenten' : 'chat'); return; }
+			oeffnen(false);
+		});
 		document.body.appendChild(wurzel);
 	}
 	function ikon(name, titel, tat) {
@@ -297,6 +385,7 @@
 		if (knopf) { knopf.classList.toggle('ist-offen', an); knopf.setAttribute('aria-expanded', an ? 'true' : 'false'); }
 		spei('hsChatOffen', an ? '1' : null);
 		if (an) {
+			agentenLaden();
 			kontextPruefen();
 			if (!aktuell.nachrichten.length && aktuell.id === null) { wiederherstellen(); }
 			zeichneAlles();
@@ -321,7 +410,10 @@
 		}).catch(function () { /* Abfrage später */ });
 	}
 	function uebernehmen(daten) {
-		if (daten.chat) { aktuell = { id: daten.chat.id, titel: daten.chat.titel || '', nachrichten: daten.nachrichten || [], archiviert: !!daten.chat.archiviert }; spei('hsChatId', String(daten.chat.id)); }
+		if (daten.chat) {
+			aktuell = { id: daten.chat.id, titel: daten.chat.titel || '', nachrichten: daten.nachrichten || [], archiviert: !!daten.chat.archiviert, agent: daten.chat.agent };
+			spei('hsChatId', String(daten.chat.id));
+		}
 		wartet = aktuell.nachrichten.some(function (n) { return n.status === 'laeuft'; });
 		zeichneAlles();
 		abfrageUhr();
@@ -330,14 +422,17 @@
 	// ---------- Anzeige ----------
 	function zeichneAlles() {
 		if (!wurzel) { return; }
-		kopfTitel.textContent = ansicht === 'liste' ? t('verlauf') : (aktuell.titel || t('neu_titel'));
-		archivKnopf.hidden = ansicht === 'liste' || !aktuell.id || !aktuell.nachrichten.length;
+		kopfTitel.textContent = ansicht === 'liste' ? t('verlauf') : (ansicht === 'agenten' ? t('agenten')
+			: (ansicht === 'editor' ? window.HeimstartAgentEditor.titel(!bearbeitet) : (aktuell.titel || t('neu_titel'))));
+		archivKnopf.hidden = ansicht !== 'chat' || !aktuell.id || !aktuell.nachrichten.length;
+		zeichneAgentKnopf();
 		archivKnopf.setAttribute('title', aktuell.archiviert ? t('herausholen') : t('archivieren'));
 		sendeKnopf.disabled = wartet || !eingabe.value.trim();
 		wurzel.classList.toggle('hs-chat-wartet', wartet);
 		zeichneKontext();
 		zeichneVerlauf();
 		if (ansicht === 'liste') { zeichneListe(); }
+		if (ansicht === 'agenten') { zeichneAgenten(); }
 	}
 
 	function nachrichtKnoten(n) {
@@ -354,12 +449,19 @@
 			}
 			return k;
 		}
+		var a = agentVon(n.agent === null || n.agent === undefined ? 0 : n.agent) || (n.agent ? { id: n.agent, name: '…', farbe: 'grau' } : null);
+		if (mehrereAgenten() && a) {
+			var wer = el('div', 'hs-chat-wer');
+			wer.appendChild(window.HeimstartAgentEditor.symbol(a, 'klein'));
+			wer.appendChild(el('span', 'hs-chat-wer-name', a.id === 0 ? NAME : a.name));
+			k.appendChild(wer);
+		}
 		if (n.status === 'laeuft') {
 			k.classList.add('hs-chat-denkt');
 			var punkte = el('div', 'hs-chat-punkte');
 			punkte.appendChild(el('span')); punkte.appendChild(el('span')); punkte.appendChild(el('span'));
 			k.appendChild(punkte);
-			var wie = el('div', 'hs-chat-denkt-text', (Date.now() / 1000 - (n.zeit || 0)) > 15 && n.zeit ? t('arbeitet') : t('denkt'));
+			var wie = el('div', 'hs-chat-denkt-text', (Date.now() / 1000 - (n.zeit || 0)) > 15 && n.zeit ? tA('arbeitet', a) : tA('denkt', a));
 			k.appendChild(wie);
 			return k;
 		}
@@ -371,6 +473,16 @@
 		var text = el('div', 'hs-chat-text');
 		text.innerHTML = markdown(n.text);
 		k.appendChild(text);
+		var spur = n.kontext && n.kontext.werkzeuge;
+		if (spur && spur.length) {
+			var zeile = el('div', 'hs-chat-spur');
+			zeile.appendChild(el('span', 'hs-chat-spur-titel', t('werkzeuge_spur') + ':'));
+			spur.forEach(function (w) {
+				var eintrag = el('span', 'hs-chat-spur-eintrag' + (w.ok ? '' : ' ist-fehler'), t('spur_' + w.w) + (w.d ? ' ' + t('spur_zitat').replace('{d}', function () { return w.d; }) : '') + (w.ok ? '' : ' (' + t('spur_fehler') + ')'));
+				zeile.appendChild(eintrag);
+			});
+			k.appendChild(zeile);
+		}
 		var kop = el('button', 'hs-chat-kopieren');
 		kop.type = 'button';
 		kop.setAttribute('title', t('kopieren'));
@@ -387,11 +499,20 @@
 	var gezeigteIds = {};
 	function zeichneVerlauf() {
 		var unten = verlaufBox.scrollHeight - verlaufBox.scrollTop - verlaufBox.clientHeight < 80;
-		verlaufBox.hidden = ansicht === 'liste';
+		verlaufBox.hidden = ansicht !== 'chat';
 		verlaufBox.textContent = '';
 		if (!aktuell.nachrichten.length) {
 			var leer = el('div', 'hs-chat-leer');
-			leer.appendChild(el('div', 'hs-chat-gruss', t('gruss')));
+			var ag = aktuellerAgent();
+			if (ag && ag.id !== 0) {
+				var karte = el('div', 'hs-chat-karte');
+				karte.appendChild(window.HeimstartAgentEditor.symbol(ag, 'gross'));
+				karte.appendChild(el('div', 'hs-chat-karte-name', ag.name));
+				if (ag.beschreibung) { karte.appendChild(el('div', 'hs-chat-karte-text', ag.beschreibung)); }
+				leer.appendChild(karte);
+			} else {
+				leer.appendChild(el('div', 'hs-chat-gruss', t('gruss')));
+			}
 			if (datei && !kontextAus) { leer.appendChild(el('div', 'hs-chat-sicht', t('sicht').replace('{d}', datei.name))); }
 			var vorschlaege = el('div', 'hs-chat-vorschlaege');
 			(datei && !kontextAus ? ['vorschlag_datei_1', 'vorschlag_datei_2'] : ['vorschlag_1', 'vorschlag_2']).forEach(function (k) {
@@ -400,7 +521,8 @@
 				b.addEventListener('click', function () { if (!wartet) { senden(t(k)); } });
 				vorschlaege.appendChild(b);
 			});
-			leer.appendChild(vorschlaege);
+			if (!ag || ag.id === 0 || (datei && !kontextAus)) { leer.appendChild(vorschlaege); }
+			if (AG.liste.length > 1) { leer.appendChild(el('div', 'hs-chat-at-hinweis', t('at_hinweis'))); }
 			verlaufBox.appendChild(leer);
 			return;
 		}
@@ -435,7 +557,8 @@
 	function zeichneKontext() {
 		if (!kontextBox) { return; }
 		kontextBox.textContent = '';
-		kontextBox.hidden = !datei || ansicht === 'liste';
+		kontextBox.hidden = !datei;
+		leisteZeigen();
 		if (!datei) { return; }
 		var chip = el('button', 'hs-chat-chip' + (kontextAus ? ' ist-aus' : ''));
 		chip.type = 'button';
@@ -455,16 +578,20 @@
 		if (wartet) { return; }
 		wartet = true;
 		var kontext = datei && !kontextAus ? { datei: datei.id } : null;
-		var vorbereitung = aktuell.id ? Promise.resolve(aktuell.id) : api('POST', '/chat').then(function (r) {
+		var startAgent = aktuellerAgent();
+		var vorbereitung = aktuell.id ? Promise.resolve(aktuell.id) : api('POST', '/chat', { agent: startAgent ? startAgent.id : null }).then(function (r) {
 			if (r.status !== 200 || !r.daten || !r.daten.chat) { throw new Error('anlegen'); }
-			aktuell = { id: r.daten.chat.id, titel: '', nachrichten: [] };
+			aktuell = { id: r.daten.chat.id, titel: '', nachrichten: [], agent: r.daten.chat.agent };
 			spei('hsChatId', String(aktuell.id));
 			return aktuell.id;
 		});
 		var jetzt = Math.floor(Date.now() / 1000);
 		vorbereitung.then(function (id) {
 			aktuell.nachrichten.push({ id: -1, rolle: 'user', text: text, status: 'fertig', kontext: kontext ? { datei: datei.id, name: datei.name } : null, zeit: jetzt });
-			aktuell.nachrichten.push({ id: -2, rolle: 'assistant', text: '', status: 'laeuft', kontext: null, zeit: jetzt });
+			var antworter = erwaehnungen(text);
+			if (!antworter.length) { var ak = aktuellerAgent(); antworter = ak ? [ak.id] : [0]; }
+			antworter.forEach(function (aid, i) { aktuell.nachrichten.push({ id: -2 - i, rolle: 'assistant', text: '', status: 'laeuft', kontext: null, zeit: jetzt, agent: aid }); });
+			aktuell.agent = antworter[antworter.length - 1];
 			if (!aktuell.titel) { aktuell.titel = text.length > 48 ? text.slice(0, 48) + ' …' : text; }
 			zeichneAlles();
 			return api('POST', '/chat/' + id + '/senden', { text: text, kontext: kontext }).then(function (r) {
@@ -483,8 +610,10 @@
 		});
 	}
 	function fehlerZeigen(text) {
-		var m = aktuell.nachrichten[aktuell.nachrichten.length - 1];
-		if (m && m.id < 0 && m.rolle === 'assistant') { m.status = 'fehler'; m.text = text; }
+		var erster = true;
+		aktuell.nachrichten.forEach(function (m) {
+			if (m.id < -1 && m.rolle === 'assistant' && m.status === 'laeuft') { m.status = 'fehler'; m.text = erster ? text : ''; erster = false; }
+		});
 		wartet = false;
 		zeichneAlles();
 	}
@@ -509,7 +638,9 @@
 
 	// ---------- Gespräche: neu, Liste, Archiv, Löschen ----------
 	function neuesGespraech() {
-		aktuell = { id: null, titel: '', nachrichten: [] };
+		var ak = aktuellerAgent();
+		if (ak) { gewaehlt = ak.id; spei('hsChatAgent', String(ak.id)); }
+		aktuell = { id: null, titel: '', nachrichten: [], agent: null };
 		wartet = false;
 		spei('hsChatId', null);
 		ansichtWechseln('chat');
@@ -518,11 +649,20 @@
 	function ansichtWechseln(wohin) {
 		ansicht = wohin;
 		listeBox.hidden = wohin !== 'liste';
-		formular.hidden = wohin === 'liste';
-		zurueckKnopf.hidden = wohin !== 'liste';
-		verlaufKnopfEl.hidden = wohin === 'liste';
-		wurzel.classList.toggle('hs-chat-listenansicht', wohin === 'liste');
+		agentenBox.hidden = wohin !== 'agenten';
+		editorBox.hidden = wohin !== 'editor';
+		formular.hidden = wohin !== 'chat';
+		zurueckKnopf.hidden = wohin === 'chat';
+		verlaufKnopfEl.hidden = wohin !== 'chat';
+		wurzel.classList.toggle('hs-chat-listenansicht', wohin !== 'chat');
+		atZu();
 		zeichneAlles();
+		// Den Fokus in die neue Ansicht holen: sonst landet er nach Escape oder Speichern auf der Seite, und Escape erreicht das Fenster nicht mehr
+		if (offen) {
+			var ziel = wohin === 'chat' ? eingabe
+				: (wohin === 'agenten' ? agentenBox.querySelector('.ist-aktuell .hs-chat-zeile-haupt') || agentenBox.querySelector('button') : (wohin === 'liste' ? zurueckKnopf : null));
+			if (ziel) { ziel.focus({ preventScroll: true }); }
+		}
 	}
 	function listeOeffnen() {
 		ansichtWechseln('liste');
@@ -540,6 +680,8 @@
 				var zeile = el('div', 'hs-chat-zeile' + (aktuell.id === c.id ? ' ist-aktuell' : ''));
 				var haupt = el('button', 'hs-chat-zeile-haupt');
 				haupt.type = 'button';
+				var ca = agentVon(c.agent === null || c.agent === undefined ? 0 : c.agent);
+				if (ca && AG.liste.length > 1) { haupt.appendChild(window.HeimstartAgentEditor.symbol(ca, 'klein')); }
 				haupt.appendChild(el('span', 'hs-chat-zeile-titel', c.titel || t('neu_titel')));
 				haupt.appendChild(el('span', 'hs-chat-zeile-zeit', vor(c.aktiv)));
 				haupt.addEventListener('click', function () { ansichtWechseln('chat'); holen(c.id).then(function () { zeichneAlles(); }); });
@@ -555,7 +697,7 @@
 				aktionen.appendChild(zeilenIkon(t('loeschen'), 'loeschen', function () {
 					api('DELETE', '/chat/' + c.id).then(function () {
 						alleChats = alleChats.filter(function (x) { return x.id !== c.id; });
-						if (aktuell.id === c.id) { aktuell = { id: null, titel: '', nachrichten: [] }; spei('hsChatId', null); }
+						if (aktuell.id === c.id) { aktuell = { id: null, titel: '', nachrichten: [], agent: null }; spei('hsChatId', null); }
 						zeichneListe();
 					});
 				}));
@@ -585,6 +727,223 @@
 		api('POST', '/chat/' + id + '/archiv', { an: an }).then(function () {
 			if (an) { neuesGespraech(); } else { aktuell.archiviert = false; zeichneAlles(); }
 		});
+	}
+
+	// ---------- Agenten: laden, wählen, anlegen ----------
+	function agentenLaden(frisch) {
+		if (AG.laedt) { return AG.laedt; }
+		if (AG.geladen && !frisch) { return Promise.resolve(); }
+		AG.laedt = api('GET', '/agenten').then(function (r) {
+			if (r.status === 200 && r.daten && r.daten.agenten) {
+				var d = r.daten;
+				AG.liste = d.agenten; AG.standard = d.standard; AG.darfAnlegen = !!d.darfAnlegen; AG.darfTeilen = !!d.darfTeilen;
+				AG.werkzeuge = d.werkzeuge || []; AG.gruppen = d.gruppen || []; AG.ordner = d.ordner || '';
+				AG.geladen = true;
+				if (gewaehlt !== null && !agentVon(gewaehlt)) { gewaehlt = null; spei('hsChatAgent', null); }
+			}
+		}).catch(function () { /* später noch einmal */ }).then(function () { AG.laedt = null; zeichneAlles(); });
+		return AG.laedt;
+	}
+	function agentVon(id) {
+		for (var i = 0; i < AG.liste.length; i++) { if (AG.liste[i].id === id) { return AG.liste[i]; } }
+		return null;
+	}
+	// Mit wem das gezeigte Gespräch weitergeht; ein neues beginnt mit dem gewählten Agenten oder der Vorgabe
+	function aktuellerAgent() {
+		var id = aktuell.id && aktuell.nachrichten.length ? (aktuell.agent === null || aktuell.agent === undefined ? 0 : aktuell.agent)
+			: (gewaehlt !== null ? gewaehlt : AG.standard);
+		return agentVon(id) || (AG.standard !== null ? agentVon(AG.standard) : null) || AG.liste[0] || null;
+	}
+	// Name und Symbol über jeder Antwort erst, wenn im Gespräch mehr als ein Agent geantwortet hat
+	function mehrereAgenten() {
+		var ids = {};
+		aktuell.nachrichten.forEach(function (n) { if (n.rolle !== 'user') { ids[n.agent === null || n.agent === undefined ? 0 : n.agent] = true; } });
+		return Object.keys(ids).length > 1;
+	}
+	// Wie der Server (Agenten::erwaehnungen): @Name, längster Name zuerst, nicht in E-Mail-Adressen, höchstens drei
+	function erwaehnungen(text) {
+		var namen = AG.liste.map(function (a) { return [a.id, String(a.name).toLowerCase()]; }).sort(function (x, y) { return y[1].length - x[1].length; });
+		var klein = String(text).toLowerCase(), gefunden = [], pos = 0;
+		while ((pos = klein.indexOf('@', pos)) >= 0) {
+			var vorher = pos > 0 ? klein.charAt(pos - 1) : ' ';
+			pos++;
+			if (/[\p{L}\p{N}._-]/u.test(vorher)) { continue; }
+			var rest = klein.slice(pos, pos + 80);
+			for (var i = 0; i < namen.length; i++) {
+				var nm = namen[i][1];
+				if (nm && rest.indexOf(nm) === 0) {
+					var danach = rest.charAt(nm.length);
+					if (!danach || !/[\p{L}\p{N}_]/u.test(danach)) {
+						if (gefunden.indexOf(namen[i][0]) < 0) { gefunden.push(namen[i][0]); }
+						break;
+					}
+				}
+			}
+			if (gefunden.length >= 3) { break; }
+		}
+		return gefunden;
+	}
+	function zeichneAgentKnopf() {
+		var ak = aktuellerAgent();
+		eingabe.placeholder = tA('schreib', ak);
+		eingabe.setAttribute('aria-label', tA('schreib', ak));
+		agentKnopf.textContent = '';
+		// Gibt es nur den Assistenten und darf man keine eigenen Agenten anlegen, braucht es keine Auswahl
+		var noetig = AG.liste.length > 1 || AG.darfAnlegen;
+		agentKnopf.hidden = !ak || !noetig;
+		leisteZeigen();
+		if (!ak) { return; }
+		agentKnopf.setAttribute('title', t('agent_waehlen'));
+		agentKnopf.setAttribute('aria-label', t('agent_waehlen') + ' ' + (ak.id === 0 ? NAME : ak.name));
+		agentKnopf.appendChild(window.HeimstartAgentEditor.symbol(ak, 'klein'));
+		agentKnopf.appendChild(el('span', 'hs-chat-agentwahl-name', ak.id === 0 ? NAME : ak.name));
+		agentKnopf.appendChild(svg(PFADE.runter));
+	}
+	function leisteZeigen() { if (leiste) { leiste.hidden = ansicht !== 'chat' || (agentKnopf.hidden && kontextBox.hidden); } }
+	function agentenOeffnen() {
+		ansichtWechseln('agenten');
+		agentenLaden(true);
+	}
+	function zeichneAgenten() {
+		agentenBox.textContent = '';
+		var ak = aktuellerAgent();
+		agentenBox.appendChild(el('div', 'hs-chat-agenten-frage', t('agent_waehlen')));
+		function abschnitt(titel, liste) {
+			if (!liste.length) { return; }
+			agentenBox.appendChild(el('div', 'hs-chat-abschnitt', titel));
+			liste.forEach(function (a) {
+				var zeile = el('div', 'hs-chat-zeile hs-chat-agentzeile' + (ak && ak.id === a.id ? ' ist-aktuell' : ''));
+				var haupt = el('button', 'hs-chat-zeile-haupt');
+				haupt.type = 'button';
+				haupt.setAttribute('aria-pressed', ak && ak.id === a.id ? 'true' : 'false');
+				haupt.appendChild(window.HeimstartAgentEditor.symbol(a, 'mittel'));
+				var text = el('span', 'hs-chat-agent-text');
+				text.appendChild(el('span', 'hs-chat-agent-name', a.id === 0 ? NAME : a.name));
+				var unter = a.id === 0 ? '' : (a.beschreibung || '');
+				if (a.von) { unter = t('von').replace('{v}', a.von) + (unter ? ' · ' + unter : ''); }
+				if (unter) { text.appendChild(el('span', 'hs-chat-agent-info', unter)); }
+				haupt.appendChild(text);
+				if (ak && ak.id === a.id) { var h = svg(PFADE.haken); h.classList.add('hs-chat-agent-haken'); haupt.appendChild(h); }
+				haupt.addEventListener('click', function () { agentWaehlen(a); });
+				zeile.appendChild(haupt);
+				if (a.eigen) {
+					var aktionen = el('span', 'hs-chat-zeile-aktionen');
+					aktionen.appendChild(zeilenIkon(t('bearbeiten'), 'stift', function () { editorOeffnen(a); }));
+					zeile.appendChild(aktionen);
+				}
+				agentenBox.appendChild(zeile);
+			});
+		}
+		abschnitt(t('vorgefertigt'), AG.liste.filter(function (a) { return a.vorgefertigt; }));
+		abschnitt(t('eigene'), AG.liste.filter(function (a) { return a.eigen && !a.vorgefertigt; }));
+		abschnitt(t('geteilt'), AG.liste.filter(function (a) { return !a.eigen && !a.vorgefertigt; }));
+		if (!AG.liste.length && AG.geladen) { agentenBox.appendChild(el('div', 'hs-chat-liste-leer', t('kein_agent'))); }
+		if (AG.darfAnlegen) {
+			var neu = el('button', 'hs-chat-agent-neu');
+			neu.type = 'button';
+			neu.appendChild(svg(PFADE.plus));
+			neu.appendChild(el('span', '', t('erstellen')));
+			neu.addEventListener('click', function () { editorOeffnen(null); });
+			agentenBox.appendChild(neu);
+		}
+		if (AG.liste.length > 1) { agentenBox.appendChild(el('div', 'hs-chat-hinweis', t('at_hinweis'))); }
+	}
+	// Wählt man im laufenden Gespräch einen anderen Agenten, antwortet ab jetzt er; ein neues Gespräch beginnt mit ihm
+	function agentWaehlen(a) {
+		gewaehlt = a.id;
+		spei('hsChatAgent', String(a.id));
+		if (aktuell.id) {
+			aktuell.agent = a.id;
+			api('POST', '/chat/' + aktuell.id + '/agent', { agent: a.id }).catch(function () { /* beim nächsten Senden */ });
+		}
+		ansichtWechseln('chat');
+		eingabe.focus({ preventScroll: true });
+	}
+	function editorOeffnen(a) {
+		bearbeitet = a;
+		ansichtWechseln('editor');
+		editorBox.textContent = '';
+		window.HeimstartAgentEditor.oeffnen(editorBox, {
+			agent: a, werkzeuge: AG.werkzeuge, gruppen: AG.darfTeilen ? AG.gruppen : [], verwaltung: false, ordner: AG.ordner,
+			speichern: function (d) {
+				return api(a ? 'PUT' : 'POST', a ? '/agenten/' + a.id : '/agenten', { agent: d }).then(function (r) {
+					if (r.status === 200 && r.daten && r.daten.agent) {
+						var neuer = r.daten.agent;
+						return agentenLaden(true).then(function () {
+							if (!a) { agentWaehlen(agentVon(neuer.id) || neuer); } else { ansichtWechseln('agenten'); }
+						});
+					}
+					throw (r.daten && r.daten.fehler) || 'fehler';
+				});
+			},
+			loeschen: a ? function () {
+				return api('DELETE', '/agenten/' + a.id).then(function (r) {
+					if (r.status !== 200) { throw 'fehler'; }
+					if (gewaehlt === a.id) { gewaehlt = null; spei('hsChatAgent', null); }
+					return agentenLaden(true).then(function () { ansichtWechseln('agenten'); });
+				});
+			} : null,
+			schliessen: function () { ansichtWechseln('agenten'); }
+		});
+		if (a) { var erstes = editorBox.querySelector('input'); if (erstes) { erstes.focus({ preventScroll: true }); } }
+	}
+
+	// ---------- @-Vorschläge beim Tippen ----------
+	var atStand = { anfang: -1, treffer: [], wahl: 0 };
+	function atOffen() { return atBox && !atBox.hidden; }
+	function atZu() { if (atBox) { atBox.hidden = true; atBox.textContent = ''; } atStand.anfang = -1; }
+	function atPruefen() {
+		if (AG.liste.length < 2) { atZu(); return; }
+		var bis = eingabe.selectionStart, wert = eingabe.value.slice(0, bis);
+		var m = /(^|[^\p{L}\p{N}._-])@([^\s@]{0,30})$/u.exec(wert);
+		if (!m) { atZu(); return; }
+		var such = m[2].toLowerCase();
+		var treffer = AG.liste.filter(function (a) { return String(a.id === 0 ? NAME : a.name).toLowerCase().indexOf(such) === 0; });
+		if (!treffer.length) { atZu(); return; }
+		atStand = { anfang: bis - m[2].length - 1, treffer: treffer.slice(0, 6), wahl: 0 };
+		atZeichnen();
+	}
+	function atZeichnen() {
+		atBox.textContent = '';
+		atStand.treffer.forEach(function (a, i) {
+			var b = el('button', 'hs-chat-at-eintrag' + (i === atStand.wahl ? ' ist-gewaehlt' : ''));
+			b.type = 'button';
+			b.setAttribute('role', 'option');
+			b.setAttribute('aria-selected', i === atStand.wahl ? 'true' : 'false');
+			b.tabIndex = -1;
+			b.appendChild(window.HeimstartAgentEditor.symbol(a, 'klein'));
+			b.appendChild(el('span', 'hs-chat-at-name', a.id === 0 ? NAME : a.name));
+			if (a.id !== 0 && a.beschreibung) { b.appendChild(el('span', 'hs-chat-at-info', a.beschreibung)); }
+			b.addEventListener('mousedown', function (e) { e.preventDefault(); atNehmen(a); });
+			atBox.appendChild(b);
+		});
+		atBox.hidden = false;
+	}
+	function atNehmen(a) {
+		var bis = eingabe.selectionStart, name = a.id === 0 ? NAME : a.name;
+		var vorne = eingabe.value.slice(0, atStand.anfang) + '@' + name + ' ';
+		eingabe.value = vorne + eingabe.value.slice(bis).replace(/^\S*\s?/, '');
+		eingabe.setSelectionRange(vorne.length, vorne.length);
+		atZu();
+		wachsen();
+		sendeKnopf.disabled = wartet || !eingabe.value.trim();
+		eingabe.focus({ preventScroll: true });
+	}
+	// Pfeile wählen, Enter oder Tab übernehmen, Escape schließt nur die Vorschläge (nicht den Chat)
+	function atTaste(e) {
+		var n = atStand.treffer.length;
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			atStand.wahl = (atStand.wahl + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+			atZeichnen();
+			return true;
+		}
+		if ((e.key === 'Enter' && !e.shiftKey && !e.isComposing) || e.key === 'Tab') {
+			e.preventDefault();
+			atNehmen(atStand.treffer[atStand.wahl]);
+			return true;
+		}
+		return false;
 	}
 
 	// ---------- Start ----------

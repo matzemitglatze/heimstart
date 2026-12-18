@@ -7,6 +7,7 @@ namespace OCA\Heimstart\Listeners;
 use OCA\Heimstart\AppInfo\Application;
 use OCA\Heimstart\Service\Assistent;
 use OCA\Heimstart\Service\Freigabe;
+use OCA\Heimstart\Service\Sprachmodell;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\EventDispatcher\Event;
@@ -126,14 +127,17 @@ class BeforeTemplateRenderedListener implements IEventListener {
 
 	/**
 	 * KI-Chat in der Kopfleiste (17.12.2026): auf jeder Seite mit Kopfleiste, aber nur, wenn der Administrator den Assistenten
-	 * eingetragen hat (chat_url und chat_token); sonst bleibt alles wie es war, auch die Glocke der Benachrichtigungen.
+	 * eingetragen hat (chat_url und chat_token) oder seit 0.9.0 das Sprachmodell der Agenten (agenten_url, agenten_key); sonst bleibt
+	 * alles wie es war, auch die Glocke der Benachrichtigungen.
 	 */
 	private function chatEinbinden(BeforeTemplateRenderedEvent $event): void {
 		try {
 			if (!$event->isLoggedIn() || $event->getResponse()->getRenderAs() !== TemplateResponse::RENDER_AS_USER) {
 				return;
 			}
-			if (!Server::get(Assistent::class)->konfiguriert()) {
+			// Der Chat erscheint, sobald es einen Agenten geben kann: den Assistenten (OpenClaw) oder das Sprachmodell der Agenten
+			$assistentDa = Server::get(Assistent::class)->konfiguriert();
+			if (!$assistentDa && !Server::get(Sprachmodell::class)->konfiguriert()) {
 				return;
 			}
 			$konfig = Server::get(IAppConfig::class);
@@ -145,10 +149,13 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			}
 			Server::get(IInitialStateService::class)->provideInitialState(Application::APP_ID, 'chat', [
 				'name' => $name,
+				'assistent' => $assistentDa,
 				'tageAktiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_aktiv', 30),
 				'tageArchiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_archiv', 90),
 			]);
 			Util::addStyle(Application::APP_ID, 'chat');
+			Util::addStyle(Application::APP_ID, 'agenteditor');
+			Util::addScript(Application::APP_ID, 'agenteditor');
 			Util::addScript(Application::APP_ID, 'chat');
 		} catch (\Throwable $e) {
 			// nie eine Seite wegen des Chats brechen

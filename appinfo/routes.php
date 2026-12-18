@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Startseite: Einrichtung je Konto speichern (layout) und neue Apps laden (store); Verwaltungsseite: Freigaben pflegen
+// Startseite: Einrichtung je Konto speichern (layout) und neue Apps laden (store); Verwaltungsseite: Freigaben pflegen; KI-Chat und Agenten
 return [
 	'routes' => [
 		['name' => 'layout#speichern', 'url' => '/layout', 'verb' => 'POST'],
@@ -23,6 +23,15 @@ return [
 		['name' => 'chat#senden', 'url' => '/chat/{id}/senden', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
 		['name' => 'chat#archivieren', 'url' => '/chat/{id}/archiv', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
 		['name' => 'chat#loeschen', 'url' => '/chat/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
+		['name' => 'chat#agentWaehlen', 'url' => '/chat/{id}/agent', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+		// Agenten (0.9.0): Liste für das Chat-Fenster, eigene anlegen/ändern/löschen; Verwaltung nur für Administratoren
+		['name' => 'agenten#liste', 'url' => '/agenten', 'verb' => 'GET'],
+		['name' => 'agenten#anlegen', 'url' => '/agenten', 'verb' => 'POST'],
+		['name' => 'agenten#verwaltung', 'url' => '/agenten/verwaltung', 'verb' => 'GET'],
+		['name' => 'agenten#verwaltungSpeichern', 'url' => '/agenten/verwaltung', 'verb' => 'POST'],
+		['name' => 'agenten#pruefen', 'url' => '/agenten/pruefen', 'verb' => 'POST'],
+		['name' => 'agenten#aendern', 'url' => '/agenten/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
+		['name' => 'agenten#loeschen', 'url' => '/agenten/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
 		['name' => 'store#alle', 'url' => '/store/alle', 'verb' => 'GET'],
 		['name' => 'store#freigeben', 'url' => '/store/freigabe', 'verb' => 'POST'],
 	],

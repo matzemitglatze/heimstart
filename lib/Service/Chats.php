@@ -25,10 +25,10 @@ class Chats {
 	) {
 	}
 
-	/** @return list<array{id: int, titel: string, erstellt: int, aktiv: int, archiviert: bool}> */
+	/** @return list<array{id: int, titel: string, erstellt: int, aktiv: int, archiviert: bool, agent: int|null}> */
 	public function liste(string $uid): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('id', 'titel', 'erstellt', 'aktiv_seit', 'archiviert')
+		$qb->select('id', 'titel', 'erstellt', 'aktiv_seit', 'archiviert', 'agent')
 			->from('hs_chats')
 			->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
 			->orderBy('aktiv_seit', 'DESC')
@@ -42,10 +42,11 @@ class Chats {
 			'erstellt' => (int)$z['erstellt'],
 			'aktiv' => (int)$z['aktiv_seit'],
 			'archiviert' => (int)$z['archiviert'] === 1,
+			'agent' => isset($z['agent']) ? (int)$z['agent'] : null,
 		], $zeilen);
 	}
 
-	/** @return array{id: int, uid: string, titel: string, sitzung: string, erstellt: int, aktiv: int, archiviert: bool, kontext_stand: string}|null */
+	/** @return array{id: int, uid: string, titel: string, sitzung: string, erstellt: int, aktiv: int, archiviert: bool, kontext_stand: string, agent: int|null}|null */
 	public function holen(string $uid, int $id): ?array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from('hs_chats')
@@ -66,13 +67,16 @@ class Chats {
 			'aktiv' => (int)$z['aktiv_seit'],
 			'archiviert' => (int)$z['archiviert'] === 1,
 			'kontext_stand' => (string)($z['kontext_stand'] ?? ''),
+			'agent' => isset($z['agent']) ? (int)$z['agent'] : null,
 		];
 	}
 
-	public function neu(string $uid): int {
+	/** @param int|null $agent mit wem das Gespräch beginnt (null: Vorgabe, wird beim ersten Senden gesetzt) */
+	public function neu(string $uid, ?int $agent = null): int {
 		$jetzt = $this->zeit->getTime();
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert('hs_chats')->values([
+			'agent' => $qb->createNamedParameter($agent, $agent === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT),
 			'uid' => $qb->createNamedParameter($uid),
 			'titel' => $qb->createNamedParameter(''),
 			'sitzung' => $qb->createNamedParameter($this->neueSitzung()),
@@ -88,10 +92,10 @@ class Chats {
 		return $this->zufall->generate(24, ISecureRandom::CHAR_LOWER . ISecureRandom::CHAR_DIGITS);
 	}
 
-	/** @return list<array{id: int, rolle: string, text: string, status: string, kontext: array<string, mixed>|null, zeit: int}> */
+	/** @return list<array{id: int, rolle: string, text: string, status: string, kontext: array<string, mixed>|null, zeit: int, agent: int|null}> */
 	public function nachrichten(int $chatId): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('id', 'rolle', 'inhalt', 'status', 'kontext', 'erstellt')->from('hs_chat_nachr')
+		$qb->select('id', 'rolle', 'inhalt', 'status', 'kontext', 'erstellt', 'agent')->from('hs_chat_nachr')
 			->where($qb->expr()->eq('chat_id', $qb->createNamedParameter($chatId, IQueryBuilder::PARAM_INT)))
 			->orderBy('id', 'DESC')
 			->setMaxResults(self::MAX_NACHRICHTEN);
@@ -107,6 +111,7 @@ class Chats {
 				'status' => (string)$z['status'],
 				'kontext' => is_array($kontext) ? $kontext : null,
 				'zeit' => (int)$z['erstellt'],
+				'agent' => isset($z['agent']) ? (int)$z['agent'] : null,
 			];
 		}, $zeilen);
 	}
@@ -140,10 +145,14 @@ class Chats {
 		return $n > 0;
 	}
 
-	/** @param array<string, mixed>|null $kontext */
-	public function nachrichtAnlegen(int $chatId, string $rolle, string $text, string $status, ?array $kontext): int {
+	/**
+	 * @param array<string, mixed>|null $kontext
+	 * @param int|null $agent bei Antworten: welcher Agent schreibt
+	 */
+	public function nachrichtAnlegen(int $chatId, string $rolle, string $text, string $status, ?array $kontext, ?int $agent = null): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->insert('hs_chat_nachr')->values([
+			'agent' => $qb->createNamedParameter($agent, $agent === null ? IQueryBuilder::PARAM_NULL : IQueryBuilder::PARAM_INT),
 			'chat_id' => $qb->createNamedParameter($chatId, IQueryBuilder::PARAM_INT),
 			'rolle' => $qb->createNamedParameter($rolle),
 			'inhalt' => $qb->createNamedParameter($text),
@@ -155,13 +164,27 @@ class Chats {
 		return $qb->getLastInsertId();
 	}
 
-	public function nachrichtSetzen(int $id, string $text, string $status): void {
+	/** @param array<string, mixed>|null $kontext bei Antworten von Agenten: welche Werkzeuge sie benutzt haben ({werkzeuge: [...]}) */
+	public function nachrichtSetzen(int $id, string $text, string $status, ?array $kontext = null): void {
 		$qb = $this->db->getQueryBuilder();
 		$qb->update('hs_chat_nachr')
 			->set('inhalt', $qb->createNamedParameter($text))
 			->set('status', $qb->createNamedParameter($status))
 			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		if ($kontext !== null) {
+			$qb->set('kontext', $qb->createNamedParameter(json_encode($kontext, JSON_UNESCAPED_UNICODE)));
+		}
 		$qb->executeStatement();
+	}
+
+	/** Mit welchem Agenten das Gespräch weitergeht (Auswahl im Fenster oder der zuletzt angesprochene) */
+	public function agentSetzen(string $uid, int $id, int $agent): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('hs_chats')
+			->set('agent', $qb->createNamedParameter($agent, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('uid', $qb->createNamedParameter($uid)));
+		return $qb->executeStatement() > 0;
 	}
 
 	/** Gespräch als benutzt markieren (rückt nach oben, kommt aus dem Archiv zurück) */

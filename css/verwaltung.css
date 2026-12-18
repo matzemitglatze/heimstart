@@ -1,4 +1,4 @@
-/* Verwaltungsseite „Heimstart“ (js/verwaltung.js): Liste der Apps, die Konten selbst laden dürfen */
+/* Verwaltungsseite „Heimstart“ (js/verwaltung.js): Apps, die Konten selbst laden dürfen, KI-Chat und Agenten */
 #heimstart-verwaltung { max-width: 760px; }
 #heimstart-verwaltung .hs-verw-kopf { display: flex; align-items: center; gap: 16px; margin: 18px 0 8px; }
 #heimstart-verwaltung .hs-verw-suche { flex: 1; max-width: 420px; margin: 0; }
@@ -36,3 +36,16 @@
 #heimstart-verwaltung .hs-verw-pre { margin: 8px 0; padding: 12px 14px; border-radius: var(--border-radius-large, 12px); background: var(--color-background-dark); font-size: 13px; white-space: pre-wrap; word-break: break-all; user-select: all; }
 #heimstart-verwaltung .hs-verw-hand { margin-top: 18px; }
 #heimstart-verwaltung .hs-verw-hand summary { cursor: pointer; color: var(--color-text-maxcontrast); }
+
+/* Agenten */
+#heimstart-verwaltung .hs-verw-feld select { width: 100%; margin: 0; }
+#heimstart-verwaltung .hs-verw-agentenliste { margin-top: 10px; }
+#heimstart-verwaltung .hs-verw-agent { align-items: center; cursor: default; }
+#heimstart-verwaltung .hs-verw-agent .hs-verw-text { flex: 1; }
+#heimstart-verwaltung .hs-verw-bearbeiten { flex: none; margin: 0; }
+#heimstart-verwaltung .hs-verw-editor { max-width: 560px; margin-top: 14px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); }
+#heimstart-verwaltung .hs-verw-haken-zeile { padding: 8px 4px; border-radius: 10px; max-width: 620px; }
+#heimstart-verwaltung .hs-verw-unter { margin: 14px 0 4px; }
+#heimstart-verwaltung .hs-verw-werkzeuge { display: flex; flex-direction: column; }
+#heimstart-verwaltung .hs-verw-editor .hs-ag-form input[type=checkbox],
+#heimstart-verwaltung .hs-verw-editor .hs-ag-form input[type=radio] { width: 17px; height: 17px; }

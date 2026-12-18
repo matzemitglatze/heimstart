@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace OCA\Heimstart\Service;
 
+use OCA\Heimstart\AppInfo\Application;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;
+use OCP\Http\Client\IClientService;
+use OCP\IAppConfig;
 use OCP\ITempManager;
 use Psr\Log\LoggerInterface;
 
@@ -13,6 +16,7 @@ use Psr\Log\LoggerInterface;
  * Die Datei, die ein Konto im Browser gerade offen hat (Excel, Word, Text …), als Kontext für den KI-Chat (17.12.2026, Matthias).
  * Gelesen wird mit den Rechten des Kontos (nie mit denen des Assistenten); der Inhalt wird als Text ausgezogen und gekürzt.
  * Ohne Fremdprogramm: docx, xlsx, pptx und OpenDocument sind ZIP-Dateien mit XML, Texte werden gelesen wie sie sind.
+ * PDF nur mit Apache Tika (App-Einstellung tika_url, bei den Mandanten der Container „tika“, 18.12.2026); ohne Tika nur der Name.
  */
 class Kontext {
 	public const MAX_ZEICHEN = 24000;
@@ -23,6 +27,8 @@ class Kontext {
 		private IRootFolder $wurzel,
 		private ITempManager $temp,
 		private LoggerInterface $logger,
+		private IClientService $http,
+		private IAppConfig $config,
 	) {
 	}
 
@@ -99,6 +105,9 @@ class Kontext {
 			}
 			return mb_convert_encoding($inhalt, 'UTF-8', 'UTF-8');
 		}
+		if ($endung === 'pdf' || $mime === 'application/pdf') {
+			return $this->pdf($datei);
+		}
 		if (!in_array($endung, ['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp'], true) || !class_exists(\ZipArchive::class)) {
 			return null;
 		}
@@ -132,6 +141,33 @@ class Kontext {
 		} finally {
 			@unlink($temp);
 		}
+	}
+
+	/** Text einer PDF über Apache Tika (nur wenn eingetragen; Tika läuft im Stack, die Datei verlässt den Server nicht) */
+	private function pdf(File $datei): ?string {
+		$url = rtrim(trim($this->config->getValueString(Application::APP_ID, 'tika_url', '')), '/');
+		if ($url === '') {
+			return null;
+		}
+		$quelle = $datei->fopen('r');
+		if (!$quelle) {
+			return null;
+		}
+		try {
+			$antwort = $this->http->newClient()->put($url . '/tika', [
+				'body' => $quelle,
+				'headers' => ['Accept' => 'text/plain; charset=UTF-8', 'Content-Type' => 'application/pdf'],
+				'timeout' => 60,
+				'nextcloud' => ['allow_local_address' => true],
+			]);
+			$text = (string)$antwort->getBody();
+		} finally {
+			if (is_resource($quelle)) {
+				fclose($quelle);
+			}
+		}
+		$text = trim(preg_replace("/\n{3,}/", "\n\n", $text) ?? $text);
+		return $text === '' ? null : mb_convert_encoding($text, 'UTF-8', 'UTF-8');
 	}
 
 	private function teil(\ZipArchive $zip, string $name): ?string {
