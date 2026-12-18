@@ -65,6 +65,18 @@
 			ag_werkzeuge_eigene: 'Ce que les agents propres peuvent faire au maximum :', ag_ordner: 'Des agents' }
 	};
 	Object.keys(TEXTE_AGENTEN).forEach(function (l) { Object.keys(TEXTE_AGENTEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AGENTEN[l][k]; }); });
+	// Neu in 0.10.0: Internet für Agenten (Suchmaschine, höchste Stufe für eigene Agenten)
+	var TEXTE_INTERNET = {
+		de: { ag_internet: 'Internet für Agenten', ag_internet_hinweis: 'Agenten lesen im Internet nur: suchen und öffentliche Seiten lesen, keine Formulare, keine Anmeldung. Adressen im eigenen Netz sind gesperrt. Für die Suche braucht es eine SearXNG-Instanz mit JSON-Ausgabe; ohne sie lesen Agenten nur Seiten, deren Adresse sie bekommen. Vorgefertigte Agenten stellst du einzeln ein.',
+			ag_suche_url: 'Adresse der Suchmaschine (SearXNG)', ag_internet_eigene: 'Internet für eigene Agenten höchstens:' },
+		en: { ag_internet: 'Internet for agents', ag_internet_hinweis: 'Agents only read on the internet: search and read public pages, no forms, no logins. Addresses in the local network are blocked. Search needs a SearXNG instance with JSON output; without it, agents only read pages whose address they get. Set ready-made agents one by one.',
+			ag_suche_url: 'Address of the search engine (SearXNG)', ag_internet_eigene: 'Internet for own agents at most:' },
+		es: { ag_internet: 'Internet para agentes', ag_internet_hinweis: 'Los agentes solo leen en internet: buscan y leen páginas públicas, sin formularios ni inicios de sesión. Las direcciones de la red local están bloqueadas. La búsqueda necesita una instancia de SearXNG con salida JSON; sin ella, los agentes solo leen páginas cuya dirección reciben. Los agentes predefinidos se configuran uno a uno.',
+			ag_suche_url: 'Dirección del buscador (SearXNG)', ag_internet_eigene: 'Internet para agentes propios como máximo:' },
+		fr: { ag_internet: 'Internet pour les agents', ag_internet_hinweis: "Les agents ne font que lire sur internet : chercher et lire des pages publiques, pas de formulaires, pas de connexion. Les adresses du réseau local sont bloquées. La recherche demande une instance SearXNG avec sortie JSON ; sans elle, les agents lisent seulement les pages dont ils reçoivent l'adresse. Les agents prêts à l'emploi se règlent un par un.",
+			ag_suche_url: 'Adresse du moteur de recherche (SearXNG)', ag_internet_eigene: 'Internet pour les agents propres au maximum :' }
+	};
+	Object.keys(TEXTE_INTERNET).forEach(function (l) { Object.keys(TEXTE_INTERNET[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_INTERNET[l][k]; }); });
 	function t(k) {
 		var tabelle = TEXTE[String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase()] || TEXTE.de;
 		return tabelle[k] !== undefined ? tabelle[k] : TEXTE.de[k];
@@ -174,6 +186,7 @@
 	// ---------- KI-Chat: Assistenten verbinden, Aufbewahrung ----------
 	function chatBereich() {
 		var box = el('div', 'hs-verw-chat');
+		box.id = 'hs-verw-chat';
 		box.appendChild(el('h2', 'hs-verw-abstand2', 'Heimstart – ' + t('chat_titel')));
 		box.appendChild(el('p', 'settings-hint', t('chat_einleitung')));
 
@@ -319,6 +332,7 @@
 		var E = window.HeimstartAgentEditor;
 		if (!E) { return; }
 		var box = el('div', 'hs-verw-agenten');
+		box.id = 'hs-verw-agenten';
 		box.appendChild(el('h2', 'hs-verw-abstand2', 'Heimstart – ' + t('ag_titel')));
 		box.appendChild(el('p', 'settings-hint', t('ag_einleitung')));
 		var stand = el('p', 'hs-verw-stand');
@@ -351,6 +365,17 @@
 		zeile.appendChild(speichernKnopf); zeile.appendChild(pruefKnopf); zeile.appendChild(ausgabe);
 		box.appendChild(zeile);
 
+		// Internet: Suchmaschine
+		box.appendChild(el('h3', 'hs-verw-abschnitt hs-verw-abstand', t('ag_internet')));
+		box.appendChild(el('p', 'settings-hint', t('ag_internet_hinweis')));
+		var sucheUrl = el('input'); sucheUrl.type = 'url'; sucheUrl.placeholder = 'http://searxng:8080';
+		feld(t('ag_suche_url'), sucheUrl);
+		var sucheZeile = el('div', 'hs-verw-knoepfe');
+		var sucheKnopf = el('button', '', t('chat_speichern')); sucheKnopf.type = 'button';
+		var sucheAusgabe = el('span', 'hs-verw-ausgabe'); sucheAusgabe.setAttribute('role', 'status');
+		sucheZeile.appendChild(sucheKnopf); sucheZeile.appendChild(sucheAusgabe);
+		box.appendChild(sucheZeile);
+
 		// Vorgefertigte Agenten
 		box.appendChild(el('h3', 'hs-verw-abschnitt hs-verw-abstand', t('ag_vorgefertigt')));
 		box.appendChild(el('p', 'settings-hint', t('ag_vorgefertigt_hinweis')));
@@ -382,6 +407,9 @@
 		box.appendChild(el('p', 'hs-verw-feldname hs-verw-unter', t('ag_werkzeuge_eigene')));
 		var wListe = el('div', 'hs-verw-werkzeuge');
 		box.appendChild(wListe);
+		var internetWahl = el('select');
+		['aus', 'liste', 'alle'].forEach(function (st) { var o = el('option', '', E.stufeName(st)); o.value = st; internetWahl.appendChild(o); });
+		feld(t('ag_internet_eigene'), internetWahl);
 		var regelAusgabe = el('p', 'hs-verw-ausgabe'); regelAusgabe.setAttribute('role', 'status');
 		box.appendChild(regelAusgabe);
 		wurzel.appendChild(box);
@@ -399,6 +427,7 @@
 			key.placeholder = d.keyGesetzt ? t('chat_token_gesetzt') : '';
 			eigene.box.checked = !!d.eigene;
 			teilen.box.checked = !!d.teilen;
+			internetWahl.value = d.internet || 'aus';
 			wListe.textContent = '';
 			werkzeugHaken = {};
 			d.werkzeuge.forEach(function (w) {
@@ -417,6 +446,7 @@
 			if (!d.vorgefertigte.length) { liste.appendChild(el('li', 'hs-verw-leer', t('ag_leer'))); }
 			d.vorgefertigte.forEach(function (a) {
 				var li = el('li', 'hs-verw-zeile');
+				li.id = 'agent-' + a.id;
 				var z = el('div', 'hs-verw-label hs-verw-agent');
 				z.appendChild(E.symbol(a, 'mittel'));
 				var tx = el('span', 'hs-verw-text');
@@ -439,6 +469,7 @@
 			neuZeile.hidden = true;
 			E.oeffnen(editor, {
 				agent: a, werkzeuge: d.werkzeuge, gruppen: d.gruppen, verwaltung: true, openclaw: d.openclaw, ordner: t('ag_ordner'),
+				internetMax: 'alle', suche: !!d.sucheUrl,
 				speichern: function (daten) {
 					return fetch(adresse('/apps/heimstart/agenten' + (a ? '/' + a.id : '')), { method: a ? 'PUT' : 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify({ agent: daten }) })
 						.then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: null }; }); })
@@ -457,7 +488,8 @@
 
 		function alles() {
 			return { url: url.value.trim(), key: key.value, modell: modell.value.trim(), denken: denken.value, eigene: eigene.box.checked, teilen: teilen.box.checked,
-				werkzeugeEigene: Object.keys(werkzeugHaken).filter(function (g) { return werkzeugHaken[g].checked; }) };
+				werkzeugeEigene: Object.keys(werkzeugHaken).filter(function (g) { return werkzeugHaken[g].checked; }),
+				internet: internetWahl.value, sucheUrl: sucheUrl.value.trim() };
 		}
 		function senden(ziel) {
 			return fetch(adresse('/apps/heimstart/agenten/verwaltung'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify(alles()) })
@@ -466,6 +498,8 @@
 		}
 		function regelnSpeichern() { senden(regelAusgabe); }
 		eigene.box.addEventListener('change', regelnSpeichern);
+		internetWahl.addEventListener('change', regelnSpeichern);
+		sucheKnopf.addEventListener('click', function () { senden(sucheAusgabe); });
 		teilen.box.addEventListener('change', regelnSpeichern);
 		speichernKnopf.addEventListener('click', function () { senden(ausgabe); });
 		pruefKnopf.addEventListener('click', function () {
@@ -481,8 +515,16 @@
 				})
 				.catch(function () { ausgeben(ausgabe, t('ag_ergebnis_fehler'), true); });
 		});
-		laden().then(function (x) { url.value = x.url || ''; modell.value = x.modell || ''; denken.value = x.denken || ''; })
-			.catch(function () { ausgeben(ausgabe, t('speichern_fehler'), true); });
+		laden().then(function (x) {
+			url.value = x.url || ''; modell.value = x.modell || ''; denken.value = x.denken || ''; sucheUrl.value = x.sucheUrl || '';
+			// Aus dem Chat kommend (Zahnrad an einem vorgefertigten Agenten): gleich dessen Formular öffnen
+			var m = /^#agent-(\d+)$/.exec(location.hash);
+			var ziel = m ? x.vorgefertigte.filter(function (a) { return a.id === parseInt(m[1], 10); })[0] : null;
+			if (ziel) { editorOeffnen(ziel); } else if (location.hash === '#hs-verw-agenten' || location.hash === '#hs-verw-chat') {
+				var anker = document.getElementById(location.hash.slice(1));
+				if (anker) { anker.scrollIntoView({ block: 'start' }); }
+			}
+		}).catch(function () { ausgeben(ausgabe, t('speichern_fehler'), true); });
 	}
 
 	function start() {

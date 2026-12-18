@@ -269,7 +269,7 @@ class Chats {
 		if ($ids === []) {
 			return;
 		}
-		foreach (['hs_chat_nachr' => 'chat_id', 'hs_chats' => 'id'] as $tabelle => $spalte) {
+		foreach (['hs_anfragen' => 'chat_id', 'hs_chat_nachr' => 'chat_id', 'hs_chats' => 'id'] as $tabelle => $spalte) {
 			$qb = $this->db->getQueryBuilder();
 			$qb->delete($tabelle)->where($qb->expr()->in($spalte, $qb->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)));
 			$qb->executeStatement();

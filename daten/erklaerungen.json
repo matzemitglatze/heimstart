@@ -1,0 +1,414 @@
+{
+ "stand": "2026-12-19",
+ "hinweis": "Erklärungen zu den Rechten der Agenten (heimstart 0.10.0). Oberfläche (?-Knopf) und Erklär-Chat nutzen dieselben Texte; der Chat antwortet nur aus text und mehr. {o} = Ordner „Von Agenten“ in der Sprache des Kontos.",
+ "sprachen": {
+  "de": {
+   "grundsatz": {
+    "titel": "Wie Rechte bei Agenten funktionieren",
+    "text": "Ein Agent arbeitet immer mit den Rechten der Person, die gerade mit ihm spricht, nie mit mehr. Was du nicht sehen darfst, sieht auch der Agent nicht. Die Haken legen fest, welche deiner Rechte er nutzen darf. Er kann nichts verschicken, nichts teilen und nichts löschen. Fehlt ihm ein Recht, kann er im Gespräch danach fragen, und du entscheidest.",
+    "mehr": "Ohne Haken arbeitet er nur mit dem, was im Gespräch steht. Gespräche gehören dem eigenen Konto; andere Konten sehen sie nicht. Alte Gespräche löscht die Cloud nach einer Frist, die der Administrator einstellt. Die Texte gehen an das Sprachmodell, das der Administrator eingerichtet hat. Der Administrator legt fest, welche Rechte eigene Agenten höchstens bekommen dürfen.",
+    "fragen": [
+     "Kann ein Agent mehr als ich?",
+     "Was passiert, wenn ich keinen Haken setze?",
+     "Wer sieht meine Gespräche mit dem Agenten?"
+    ]
+   },
+   "dateien_lesen": {
+    "titel": "Dateien lesen",
+    "text": "Der Agent darf deine Dateien und Ordner durchsuchen und ihren Inhalt lesen: Text, Word, Excel, PowerPoint, OpenDocument und, wenn der Server es kann, PDF. Er sieht nur, was du auch siehst, also deine Dateien und was mit dir geteilt ist. Ändern, verschieben oder löschen kann er damit nichts. Beispiel: „Fasse das Protokoll vom Montag zusammen.“",
+    "mehr": "Er liest nur, wenn eine Bitte es braucht, und nur die Dateien, die er dafür sucht oder öffnet. Lange Dateien werden gekürzt. Ist im Chat eine Datei als Kontext angezeigt, bekommt der Agent deren Inhalt auch ohne dieses Recht.",
+    "fragen": [
+     "Sieht er auch Dateien von anderen?",
+     "Kann er damit etwas löschen?",
+     "Liest er alle meine Dateien?"
+    ]
+   },
+   "dateien_anlegen": {
+    "titel": "Neue Dateien anlegen",
+    "text": "Der Agent darf neue Textdateien anlegen (.md, .txt, .csv), zum Beispiel einen Entwurf oder eine Liste. Sie landen immer in deinem Ordner „{o}“ oder in Unterordnern davon. Er überschreibt dabei nichts: Gibt es den Namen schon, hängt er eine Nummer an. Beispiel: „Schreib mir eine Checkliste für den Umzug als Datei.“",
+    "mehr": "Word- oder Excel-Dateien legt er nicht an; Markdown-Dateien öffnet Nextcloud im Texteditor. Höchstens 1 MB je Datei. Agenten, die jemand anderes mit dir geteilt hat, dürfen nichts anlegen.",
+    "fragen": [
+     "Wo finde ich die Dateien?",
+     "Kann er Word-Dateien anlegen?",
+     "Kann er eine Datei überschreiben?"
+    ]
+   },
+   "dateien_aendern": {
+    "titel": "Bestehende Dateien ändern",
+    "text": "Der Agent darf vorschlagen, eine deiner Dateien zu ändern. Gespeichert wird erst, wenn du im Chat auf „Übernehmen“ klickst; vorher siehst du genau, was sich ändert. Danach kannst du es rückgängig machen, und die alte Fassung bleibt unter „Versionen“. Textdateien kann er ganz ändern, in Word, Excel, PowerPoint und OpenDocument nur Textstellen ersetzen; die Formatierung bleibt.",
+    "mehr": "Er kann nur Dateien ändern, die du selbst ändern darfst. Hat jemand die Datei seit dem Vorschlag geändert, wird nichts überschrieben, der Vorschlag gilt dann als veraltet. Der Knopf „Rückgängig“ geht 7 Tage lang, die Versionen von Nextcloud bleiben länger. Neue Absätze, Tabellen oder Bilder in Word-Dateien kann er nicht einfügen; dafür legt er eine überarbeitete Kopie an. Agenten, die jemand anderes mit dir geteilt hat, dürfen nichts ändern.",
+    "fragen": [
+     "Kann er etwas ändern, ohne zu fragen?",
+     "Was passiert mit der Formatierung?",
+     "Wie mache ich eine Änderung rückgängig?"
+    ]
+   },
+   "termine_lesen": {
+    "titel": "Termine lesen",
+    "text": "Der Agent darf die Termine in allen Kalendern lesen, die du siehst, auch in geteilten. Er sieht Titel, Zeit, Ort und Beschreibung, also das, was du in der Kalender-App siehst. Ändern oder löschen kann er damit nichts. Beispiel: „Wann habe ich nächste Woche Zeit?“",
+    "mehr": "Er liest höchstens ein Jahr auf einmal. Wiederkehrende Termine erscheinen einzeln.",
+    "fragen": [
+     "Sieht er private Termine?",
+     "Kann er Termine verschieben?",
+     "Sieht er die Kalender von Kollegen?"
+    ]
+   },
+   "termine_anlegen": {
+    "titel": "Termine eintragen",
+    "text": "Der Agent darf neue Termine in deine eigenen Kalender eintragen. Er lädt niemanden ein und verschickt keine Einladungen. In Kalender, die mit anderen geteilt sind, schreibt er nicht. Ändern oder löschen kann er Termine nicht. Beispiel: „Trag mir Donnerstag um 10 Uhr Zahnarzt ein.“",
+    "mehr": "Ohne Angabe nimmt er deinen persönlichen Kalender. Ohne Ende dauert ein Termin eine Stunde. Agenten, die jemand anderes mit dir geteilt hat, dürfen nichts eintragen.",
+    "fragen": [
+     "Bekommen andere eine Einladung?",
+     "In welchen Kalender trägt er ein?",
+     "Kann er Termine löschen?"
+    ]
+   },
+   "kontakte_lesen": {
+    "titel": "Kontakte lesen",
+    "text": "Der Agent darf deine Adressbücher durchsuchen: Namen, E-Mail-Adressen, Telefonnummern, Firmen. Er findet, was auch die Suche in Nextcloud für dich findet. Kontakte ändern, anlegen oder löschen kann er nicht, und er schreibt niemandem. Beispiel: „Wie ist die Telefonnummer von Frau Berger?“",
+    "mehr": "Er bekommt höchstens 20 Treffer auf einmal.",
+    "fragen": [
+     "Kann er Kontakten eine Mail schicken?",
+     "Sieht er alle Adressbücher?",
+     "Kann er Kontakte ändern?"
+    ]
+   },
+   "wissen": {
+    "titel": "Wissen durchsuchen",
+    "text": "Der Agent darf Fragen an alle Dateien stellen, die du lesen darfst, auch wenn er nicht weiß, in welcher Datei die Antwort steht. Er bekommt eine Antwort mit den Dateien, aus denen sie stammt. Dafür nutzt er die Wissenssuche dieser Cloud. Beispiel: „Was haben wir mit der Firma Müller zum Preis vereinbart?“",
+    "mehr": "Neue Dateien kommen mit etwas Verzögerung in die Wissenssuche. Ist sie auf diesem Server nicht eingerichtet, steht das Recht nicht zur Wahl. Sie findet nur, was du lesen darfst. Eine Antwort kann bis zu einer Minute dauern.",
+    "fragen": [
+     "Woher weiß er das?",
+     "Sieht er Dateien, die ich nicht sehe?",
+     "Wie aktuell ist das Wissen?"
+    ]
+   },
+   "internet": {
+    "titel": "Internet",
+    "text": "Der Agent darf im Internet suchen und öffentliche Seiten lesen, aber nur lesen: Er füllt keine Formulare aus, meldet sich nirgends an und bestellt nichts. „Nur bestimmte Seiten“ beschränkt ihn auf eine Liste, zum Beispiel Gesetzestexte oder eure Webseite. Er öffnet nur Adressen, die er gefunden oder von dir bekommen hat, nie selbst gebaute. So kann er keine Daten aus der Cloud hinausschicken.",
+    "mehr": "Suchbegriffe gehen an Suchmaschinen; die sehen die Adresse des Servers, nicht dein Konto. Interne Adressen (Heimnetz, Router, Server der Firma) kann er nicht öffnen. Höchstens 2 MB je Seite, der Text wird gekürzt. PDF nur, wenn der Server sie lesen kann. Der Administrator legt fest, ob und wie weit eigene Agenten ins Internet dürfen. Was auf Webseiten steht, kann falsch sein; wichtige Angaben an der Quelle prüfen. Webseiten können versuchen, dem Agenten Anweisungen zu geben; er befolgt sie nicht, und die Regeln verhindern, dass Daten hinausgehen. Links in seinen Antworten zeigt der Chat nur, wenn sie aus der Suche, von gelesenen Seiten oder aus dem Gespräch stammen.",
+    "fragen": [
+     "Kann er Daten aus der Cloud ins Internet schicken?",
+     "Was bedeutet „Nur bestimmte Seiten“?",
+     "Sehen Suchmaschinen, wer sucht?"
+    ]
+   },
+   "teilen": {
+    "titel": "Teilen",
+    "text": "Du kannst deinen Agenten mit deinen Gruppen teilen. Geteilt wird nur der Agent (Name, Anweisung, Rechte), nie deine Daten: Jede Person nutzt ihn mit ihren eigenen Rechten. Wer ihn geteilt bekommt, kann mit ihm nur lesen, nichts anlegen oder ändern, und sieht deine Anweisung nicht.",
+    "mehr": "Nur du kannst ihn ändern oder löschen. Gespräche gehören immer dem eigenen Konto. Ein geteilter Agent darf nichts anlegen oder ändern, weil seine Anweisung von jemand anderem stammt: Niemand soll durch eine fremde Anweisung zu Änderungen in seinen Daten kommen.",
+    "fragen": [
+     "Sehen andere meine Gespräche mit dem Agenten?",
+     "Kann jemand meinen Agenten ändern?",
+     "Warum kann ein geteilter Agent nichts anlegen?"
+    ]
+   }
+  },
+  "en": {
+   "grundsatz": {
+    "titel": "How permissions work for agents",
+    "text": "An agent always works with the permissions of the person talking to it, never more. What you may not see, the agent does not see either. The ticks decide which of your permissions it may use. It cannot send, share or delete anything. If it lacks a permission, it can ask for it in the conversation, and you decide.",
+    "mehr": "Without ticks it only works with what is in the conversation. Conversations belong to your own account; other accounts do not see them. The cloud deletes old conversations after a period the administrator sets. The texts go to the language model the administrator has set up. The administrator decides which permissions own agents may get at most.",
+    "fragen": [
+     "Can an agent do more than I can?",
+     "What happens if I tick nothing?",
+     "Who sees my conversations with the agent?"
+    ]
+   },
+   "dateien_lesen": {
+    "titel": "Read files",
+    "text": "The agent may search your files and folders and read their content: text, Word, Excel, PowerPoint, OpenDocument and, if the server can, PDF. It only sees what you see, meaning your files and what is shared with you. It cannot change, move or delete anything with this. Example: “Summarise Monday’s minutes.”",
+    "mehr": "It only reads when a request needs it, and only the files it searches or opens for that. Long files are cut. If the chat shows a file as context, the agent gets its content even without this permission.",
+    "fragen": [
+     "Does it also see other people’s files?",
+     "Can it delete anything with this?",
+     "Does it read all my files?"
+    ]
+   },
+   "dateien_anlegen": {
+    "titel": "Create new files",
+    "text": "The agent may create new text files (.md, .txt, .csv), for example a draft or a list. They always go into your folder “{o}” or its subfolders. It overwrites nothing: if the name exists, it adds a number. Example: “Write me a moving checklist as a file.”",
+    "mehr": "It does not create Word or Excel files; Nextcloud opens Markdown files in the text editor. At most 1 MB per file. Agents that someone else shared with you may not create anything.",
+    "fragen": [
+     "Where do I find the files?",
+     "Can it create Word files?",
+     "Can it overwrite a file?"
+    ]
+   },
+   "dateien_aendern": {
+    "titel": "Change existing files",
+    "text": "The agent may propose changes to one of your files. Nothing is saved until you click “Apply” in the chat; before that you see exactly what changes. Afterwards you can undo it, and the old version stays under “Versions”. Text files it can change completely; in Word, Excel, PowerPoint and OpenDocument it can only replace passages of text, and the formatting stays.",
+    "mehr": "It can only change files you may change yourself. If someone changed the file since the proposal, nothing is overwritten and the proposal counts as outdated. The “Undo” button works for 7 days; Nextcloud’s versions stay longer. It cannot insert new paragraphs, tables or images into Word files; for that it creates a revised copy. Agents that someone else shared with you may not change anything.",
+    "fragen": [
+     "Can it change something without asking?",
+     "What happens to the formatting?",
+     "How do I undo a change?"
+    ]
+   },
+   "termine_lesen": {
+    "titel": "Read events",
+    "text": "The agent may read the events in all calendars you can see, including shared ones. It sees title, time, place and description, meaning what you see in the Calendar app. It cannot change or delete anything with this. Example: “When am I free next week?”",
+    "mehr": "It reads at most one year at a time. Recurring events appear one by one.",
+    "fragen": [
+     "Does it see private events?",
+     "Can it move events?",
+     "Does it see colleagues’ calendars?"
+    ]
+   },
+   "termine_anlegen": {
+    "titel": "Add events",
+    "text": "The agent may add new events to your own calendars. It invites nobody and sends no invitations. It does not write into calendars shared with others. It cannot change or delete events. Example: “Add the dentist on Thursday at 10 am.”",
+    "mehr": "Without a choice it uses your personal calendar. Without an end an event lasts one hour. Agents that someone else shared with you may not add anything.",
+    "fragen": [
+     "Do others get an invitation?",
+     "Which calendar does it use?",
+     "Can it delete events?"
+    ]
+   },
+   "kontakte_lesen": {
+    "titel": "Read contacts",
+    "text": "The agent may search your address books: names, e-mail addresses, phone numbers, companies. It finds what Nextcloud’s search finds for you. It cannot change, add or delete contacts, and it writes to nobody. Example: “What is Ms Berger’s phone number?”",
+    "mehr": "It gets at most 20 results at a time.",
+    "fragen": [
+     "Can it e-mail my contacts?",
+     "Does it see all address books?",
+     "Can it change contacts?"
+    ]
+   },
+   "wissen": {
+    "titel": "Search knowledge",
+    "text": "The agent may ask questions of all files you may read, even when it does not know which file holds the answer. It gets an answer with the files it comes from. For this it uses the knowledge search of this cloud. Example: “What price did we agree with Miller Ltd?”",
+    "mehr": "New files reach the knowledge search with some delay. If it is not set up on this server, the permission is not offered. It only finds what you may read. An answer can take up to a minute.",
+    "fragen": [
+     "How does it know that?",
+     "Does it see files I cannot see?",
+     "How current is the knowledge?"
+    ]
+   },
+   "internet": {
+    "titel": "Internet",
+    "text": "The agent may search the web and read public pages, but only read: it fills in no forms, logs in nowhere and orders nothing. “Only certain sites” limits it to a list, for example legal texts or your website. It only opens addresses it found or got from you, never ones it builds itself. So it cannot send data out of the cloud.",
+    "mehr": "Search words go to search engines; they see the server’s address, not your account. It cannot open internal addresses (home network, router, company servers). At most 2 MB per page; the text is cut. PDF only if the server can read them. The administrator decides whether and how far own agents may use the internet. What web pages say can be wrong; check important facts at the source. Web pages may try to give the agent instructions; it does not follow them, and the rules keep data from going out. The chat only shows links in its answers if they come from the search, from pages it read or from the conversation.",
+    "fragen": [
+     "Can it send data from the cloud to the internet?",
+     "What does “Only certain sites” mean?",
+     "Do search engines see who is searching?"
+    ]
+   },
+   "teilen": {
+    "titel": "Share",
+    "text": "You can share your agent with your groups. Only the agent is shared (name, instructions, permissions), never your data: everyone uses it with their own permissions. Whoever gets it shared can only read with it, not create or change anything, and does not see your instructions.",
+    "mehr": "Only you can change or delete it. Conversations always belong to your own account. A shared agent may not create or change anything because its instructions come from someone else: nobody should have their data changed by someone else’s instructions.",
+    "fragen": [
+     "Do others see my conversations with the agent?",
+     "Can someone change my agent?",
+     "Why can a shared agent not create anything?"
+    ]
+   }
+  },
+  "es": {
+   "grundsatz": {
+    "titel": "Cómo funcionan los permisos de los agentes",
+    "text": "Un agente trabaja siempre con los permisos de la persona que habla con él, nunca con más. Lo que tú no puedes ver, el agente tampoco lo ve. Las marcas deciden cuáles de tus permisos puede usar. No puede enviar, compartir ni eliminar nada. Si le falta un permiso, puede pedirlo en la conversación, y tú decides.",
+    "mehr": "Sin marcas solo trabaja con lo que hay en la conversación. Las conversaciones pertenecen a tu propia cuenta; otras cuentas no las ven. La nube elimina las conversaciones antiguas tras un plazo que fija el administrador. Los textos van al modelo de lenguaje que ha configurado el administrador. El administrador decide qué permisos pueden tener como máximo los agentes propios.",
+    "fragen": [
+     "¿Puede un agente hacer más que yo?",
+     "¿Qué pasa si no marco nada?",
+     "¿Quién ve mis conversaciones con el agente?"
+    ]
+   },
+   "dateien_lesen": {
+    "titel": "Leer archivos",
+    "text": "El agente puede buscar en tus archivos y carpetas y leer su contenido: texto, Word, Excel, PowerPoint, OpenDocument y, si el servidor puede, PDF. Solo ve lo que ves tú, es decir, tus archivos y lo que se comparte contigo. Con esto no puede cambiar, mover ni eliminar nada. Ejemplo: «Resume el acta del lunes».",
+    "mehr": "Solo lee cuando una petición lo necesita, y solo los archivos que busca o abre para ello. Los archivos largos se recortan. Si el chat muestra un archivo como contexto, el agente recibe su contenido incluso sin este permiso.",
+    "fragen": [
+     "¿Ve también archivos de otras personas?",
+     "¿Puede eliminar algo con esto?",
+     "¿Lee todos mis archivos?"
+    ]
+   },
+   "dateien_anlegen": {
+    "titel": "Crear archivos nuevos",
+    "text": "El agente puede crear archivos de texto nuevos (.md, .txt, .csv), por ejemplo un borrador o una lista. Siempre van a tu carpeta «{o}» o a sus subcarpetas. No sobrescribe nada: si el nombre ya existe, añade un número. Ejemplo: «Escríbeme una lista para la mudanza como archivo».",
+    "mehr": "No crea archivos de Word ni de Excel; Nextcloud abre los archivos Markdown en el editor de texto. Como máximo 1 MB por archivo. Los agentes que otra persona ha compartido contigo no pueden crear nada.",
+    "fragen": [
+     "¿Dónde encuentro los archivos?",
+     "¿Puede crear archivos de Word?",
+     "¿Puede sobrescribir un archivo?"
+    ]
+   },
+   "dateien_aendern": {
+    "titel": "Cambiar archivos existentes",
+    "text": "El agente puede proponer cambios en uno de tus archivos. No se guarda nada hasta que pulsas «Aplicar» en el chat; antes ves exactamente qué cambia. Después puedes deshacerlo, y la versión anterior queda en «Versiones». Los archivos de texto puede cambiarlos por completo; en Word, Excel, PowerPoint y OpenDocument solo puede sustituir pasajes de texto, y el formato se mantiene.",
+    "mehr": "Solo puede cambiar archivos que tú mismo puedes cambiar. Si alguien ha cambiado el archivo desde la propuesta, no se sobrescribe nada y la propuesta queda obsoleta. El botón «Deshacer» funciona 7 días; las versiones de Nextcloud duran más. No puede insertar párrafos, tablas ni imágenes nuevas en archivos de Word; para eso crea una copia revisada. Los agentes que otra persona ha compartido contigo no pueden cambiar nada.",
+    "fragen": [
+     "¿Puede cambiar algo sin preguntar?",
+     "¿Qué pasa con el formato?",
+     "¿Cómo deshago un cambio?"
+    ]
+   },
+   "termine_lesen": {
+    "titel": "Leer citas",
+    "text": "El agente puede leer las citas de todos los calendarios que ves, también los compartidos. Ve título, hora, lugar y descripción, es decir, lo que ves en la app Calendario. Con esto no puede cambiar ni eliminar nada. Ejemplo: «¿Cuándo tengo tiempo la semana que viene?».",
+    "mehr": "Lee como máximo un año de una vez. Las citas periódicas aparecen una por una.",
+    "fragen": [
+     "¿Ve citas privadas?",
+     "¿Puede mover citas?",
+     "¿Ve los calendarios de mis compañeros?"
+    ]
+   },
+   "termine_anlegen": {
+    "titel": "Añadir citas",
+    "text": "El agente puede añadir citas nuevas a tus propios calendarios. No invita a nadie ni envía invitaciones. No escribe en calendarios compartidos con otras personas. No puede cambiar ni eliminar citas. Ejemplo: «Apúntame el dentista el jueves a las 10».",
+    "mehr": "Si no se indica nada, usa tu calendario personal. Sin hora de fin, una cita dura una hora. Los agentes que otra persona ha compartido contigo no pueden añadir nada.",
+    "fragen": [
+     "¿Reciben otros una invitación?",
+     "¿En qué calendario apunta?",
+     "¿Puede eliminar citas?"
+    ]
+   },
+   "kontakte_lesen": {
+    "titel": "Leer contactos",
+    "text": "El agente puede buscar en tus libretas de direcciones: nombres, correos, teléfonos, empresas. Encuentra lo mismo que la búsqueda de Nextcloud encuentra para ti. No puede cambiar, crear ni eliminar contactos, y no escribe a nadie. Ejemplo: «¿Cuál es el teléfono de la señora Berger?».",
+    "mehr": "Recibe como máximo 20 resultados de una vez.",
+    "fragen": [
+     "¿Puede enviar correos a mis contactos?",
+     "¿Ve todas las libretas de direcciones?",
+     "¿Puede cambiar contactos?"
+    ]
+   },
+   "wissen": {
+    "titel": "Buscar conocimiento",
+    "text": "El agente puede hacer preguntas a todos los archivos que puedes leer, aunque no sepa en qué archivo está la respuesta. Recibe una respuesta con los archivos de los que procede. Para ello usa la búsqueda de conocimiento de esta nube. Ejemplo: «¿Qué precio acordamos con la empresa Müller?».",
+    "mehr": "Los archivos nuevos llegan a la búsqueda de conocimiento con algo de retraso. Si no está configurada en este servidor, el permiso no se ofrece. Solo encuentra lo que puedes leer. Una respuesta puede tardar hasta un minuto.",
+    "fragen": [
+     "¿Cómo lo sabe?",
+     "¿Ve archivos que yo no veo?",
+     "¿Qué tan actual es el conocimiento?"
+    ]
+   },
+   "internet": {
+    "titel": "Internet",
+    "text": "El agente puede buscar en internet y leer páginas públicas, pero solo leer: no rellena formularios, no inicia sesión en ningún sitio y no compra nada. «Solo ciertos sitios» lo limita a una lista, por ejemplo textos legales o vuestra web. Solo abre direcciones que ha encontrado o que le has dado, nunca direcciones que construye él. Así no puede enviar datos fuera de la nube.",
+    "mehr": "Las palabras de búsqueda van a buscadores; ven la dirección del servidor, no tu cuenta. No puede abrir direcciones internas (red de casa, router, servidores de la empresa). Como máximo 2 MB por página; el texto se recorta. PDF solo si el servidor puede leerlos. El administrador decide si los agentes propios pueden usar internet y hasta dónde. Lo que dicen las páginas web puede ser falso; comprueba los datos importantes en la fuente. Las páginas web pueden intentar dar instrucciones al agente; no las sigue, y las reglas impiden que salgan datos. El chat solo muestra enlaces en sus respuestas si vienen de la búsqueda, de páginas leídas o de la conversación.",
+    "fragen": [
+     "¿Puede enviar datos de la nube a internet?",
+     "¿Qué significa «Solo ciertos sitios»?",
+     "¿Ven los buscadores quién busca?"
+    ]
+   },
+   "teilen": {
+    "titel": "Compartir",
+    "text": "Puedes compartir tu agente con tus grupos. Solo se comparte el agente (nombre, instrucciones, permisos), nunca tus datos: cada persona lo usa con sus propios permisos. Quien lo recibe compartido solo puede leer con él, no crear ni cambiar nada, y no ve tus instrucciones.",
+    "mehr": "Solo tú puedes cambiarlo o eliminarlo. Las conversaciones siempre pertenecen a la cuenta propia. Un agente compartido no puede crear ni cambiar nada porque sus instrucciones vienen de otra persona: nadie debe ver sus datos cambiados por instrucciones ajenas.",
+    "fragen": [
+     "¿Ven otros mis conversaciones con el agente?",
+     "¿Puede alguien cambiar mi agente?",
+     "¿Por qué un agente compartido no puede crear nada?"
+    ]
+   }
+  },
+  "fr": {
+   "grundsatz": {
+    "titel": "Comment fonctionnent les droits des agents",
+    "text": "Un agent travaille toujours avec les droits de la personne qui lui parle, jamais plus. Ce que tu n'as pas le droit de voir, l'agent ne le voit pas non plus. Les coches décident lesquels de tes droits il peut utiliser. Il ne peut rien envoyer, partager ni supprimer. S'il lui manque un droit, il peut le demander dans la conversation, et c'est toi qui décides.",
+    "mehr": "Sans coche, il travaille seulement avec ce qui est dans la conversation. Les conversations appartiennent à ton propre compte ; les autres comptes ne les voient pas. Le cloud supprime les anciennes conversations après un délai fixé par l'administrateur. Les textes vont au modèle de langage configuré par l'administrateur. L'administrateur décide quels droits les agents propres peuvent recevoir au maximum.",
+    "fragen": [
+     "Un agent peut-il faire plus que moi ?",
+     "Que se passe-t-il si je ne coche rien ?",
+     "Qui voit mes conversations avec l'agent ?"
+    ]
+   },
+   "dateien_lesen": {
+    "titel": "Lire des fichiers",
+    "text": "L'agent peut chercher dans tes fichiers et dossiers et lire leur contenu : texte, Word, Excel, PowerPoint, OpenDocument et, si le serveur le permet, PDF. Il voit seulement ce que tu vois, c'est-à-dire tes fichiers et ce qui est partagé avec toi. Avec ce droit, il ne peut rien modifier, déplacer ni supprimer. Exemple : « Résume le compte rendu de lundi. »",
+    "mehr": "Il lit seulement quand une demande le nécessite, et seulement les fichiers qu'il cherche ou ouvre pour cela. Les longs fichiers sont coupés. Si le chat affiche un fichier comme contexte, l'agent reçoit son contenu même sans ce droit.",
+    "fragen": [
+     "Voit-il aussi les fichiers d'autres personnes ?",
+     "Peut-il supprimer quelque chose avec ce droit ?",
+     "Lit-il tous mes fichiers ?"
+    ]
+   },
+   "dateien_anlegen": {
+    "titel": "Créer des fichiers",
+    "text": "L'agent peut créer de nouveaux fichiers texte (.md, .txt, .csv), par exemple un brouillon ou une liste. Ils vont toujours dans ton dossier « {o} » ou ses sous-dossiers. Il n'écrase rien : si le nom existe déjà, il ajoute un numéro. Exemple : « Écris-moi une liste pour le déménagement dans un fichier. »",
+    "mehr": "Il ne crée pas de fichiers Word ou Excel ; Nextcloud ouvre les fichiers Markdown dans l'éditeur de texte. 1 Mo au maximum par fichier. Les agents qu'une autre personne a partagés avec toi ne peuvent rien créer.",
+    "fragen": [
+     "Où trouver les fichiers ?",
+     "Peut-il créer des fichiers Word ?",
+     "Peut-il écraser un fichier ?"
+    ]
+   },
+   "dateien_aendern": {
+    "titel": "Modifier des fichiers existants",
+    "text": "L'agent peut proposer de modifier un de tes fichiers. Rien n'est enregistré tant que tu ne cliques pas sur « Appliquer » dans le chat ; avant, tu vois exactement ce qui change. Ensuite, tu peux annuler, et l'ancienne version reste dans « Versions ». Il peut modifier entièrement les fichiers texte ; dans Word, Excel, PowerPoint et OpenDocument, il peut seulement remplacer des passages de texte, et la mise en forme reste.",
+    "mehr": "Il peut seulement modifier les fichiers que tu as toi-même le droit de modifier. Si quelqu'un a modifié le fichier depuis la proposition, rien n'est écrasé et la proposition est périmée. Le bouton « Annuler » fonctionne 7 jours ; les versions de Nextcloud restent plus longtemps. Il ne peut pas insérer de nouveaux paragraphes, tableaux ou images dans des fichiers Word ; pour cela, il crée une copie révisée. Les agents qu'une autre personne a partagés avec toi ne peuvent rien modifier.",
+    "fragen": [
+     "Peut-il modifier quelque chose sans demander ?",
+     "Que devient la mise en forme ?",
+     "Comment annuler une modification ?"
+    ]
+   },
+   "termine_lesen": {
+    "titel": "Lire les rendez-vous",
+    "text": "L'agent peut lire les rendez-vous de tous les agendas que tu vois, y compris les agendas partagés. Il voit le titre, l'heure, le lieu et la description, c'est-à-dire ce que tu vois dans l'app Agenda. Avec ce droit, il ne peut rien modifier ni supprimer. Exemple : « Quand suis-je libre la semaine prochaine ? »",
+    "mehr": "Il lit au maximum une année à la fois. Les rendez-vous récurrents apparaissent un par un.",
+    "fragen": [
+     "Voit-il les rendez-vous privés ?",
+     "Peut-il déplacer des rendez-vous ?",
+     "Voit-il les agendas de mes collègues ?"
+    ]
+   },
+   "termine_anlegen": {
+    "titel": "Ajouter des rendez-vous",
+    "text": "L'agent peut ajouter de nouveaux rendez-vous dans tes propres agendas. Il n'invite personne et n'envoie aucune invitation. Il n'écrit pas dans les agendas partagés avec d'autres. Il ne peut pas modifier ni supprimer de rendez-vous. Exemple : « Note-moi le dentiste jeudi à 10 h. »",
+    "mehr": "Sans précision, il utilise ton agenda personnel. Sans heure de fin, un rendez-vous dure une heure. Les agents qu'une autre personne a partagés avec toi ne peuvent rien ajouter.",
+    "fragen": [
+     "D'autres personnes reçoivent-elles une invitation ?",
+     "Dans quel agenda écrit-il ?",
+     "Peut-il supprimer des rendez-vous ?"
+    ]
+   },
+   "kontakte_lesen": {
+    "titel": "Lire les contacts",
+    "text": "L'agent peut chercher dans tes carnets d'adresses : noms, adresses e-mail, numéros de téléphone, entreprises. Il trouve ce que la recherche de Nextcloud trouve pour toi. Il ne peut pas modifier, créer ni supprimer de contacts, et il n'écrit à personne. Exemple : « Quel est le numéro de Mme Berger ? »",
+    "mehr": "Il reçoit au maximum 20 résultats à la fois.",
+    "fragen": [
+     "Peut-il envoyer un e-mail à mes contacts ?",
+     "Voit-il tous les carnets d'adresses ?",
+     "Peut-il modifier des contacts ?"
+    ]
+   },
+   "wissen": {
+    "titel": "Chercher dans le savoir",
+    "text": "L'agent peut poser des questions à tous les fichiers que tu as le droit de lire, même s'il ne sait pas quel fichier contient la réponse. Il reçoit une réponse avec les fichiers d'où elle vient. Pour cela, il utilise la recherche de savoir de ce cloud. Exemple : « Quel prix avons-nous convenu avec l'entreprise Müller ? »",
+    "mehr": "Les nouveaux fichiers arrivent dans la recherche de savoir avec un peu de retard. Si elle n'est pas configurée sur ce serveur, ce droit n'est pas proposé. Elle trouve seulement ce que tu as le droit de lire. Une réponse peut prendre jusqu'à une minute.",
+    "fragen": [
+     "Comment le sait-il ?",
+     "Voit-il des fichiers que je ne vois pas ?",
+     "Le savoir est-il à jour ?"
+    ]
+   },
+   "internet": {
+    "titel": "Internet",
+    "text": "L'agent peut chercher sur internet et lire des pages publiques, mais seulement lire : il ne remplit aucun formulaire, ne se connecte nulle part et ne commande rien. « Seulement certains sites » le limite à une liste, par exemple des textes de loi ou votre site web. Il ouvre seulement des adresses qu'il a trouvées ou que tu lui as données, jamais des adresses qu'il construit lui-même. Ainsi, il ne peut pas envoyer de données hors du cloud.",
+    "mehr": "Les mots de recherche vont à des moteurs de recherche ; ils voient l'adresse du serveur, pas ton compte. Il ne peut pas ouvrir d'adresses internes (réseau domestique, routeur, serveurs de l'entreprise). 2 Mo au maximum par page ; le texte est coupé. PDF seulement si le serveur sait les lire. L'administrateur décide si les agents propres peuvent aller sur internet, et jusqu'où. Ce que disent les pages web peut être faux ; vérifie les informations importantes à la source. Des pages web peuvent essayer de donner des instructions à l'agent ; il ne les suit pas, et les règles empêchent que des données sortent. Le chat affiche les liens de ses réponses seulement s'ils viennent de la recherche, de pages lues ou de la conversation.",
+    "fragen": [
+     "Peut-il envoyer des données du cloud sur internet ?",
+     "Que veut dire « Seulement certains sites » ?",
+     "Les moteurs de recherche voient-ils qui cherche ?"
+    ]
+   },
+   "teilen": {
+    "titel": "Partager",
+    "text": "Tu peux partager ton agent avec tes groupes. Seul l'agent est partagé (nom, instructions, droits), jamais tes données : chaque personne l'utilise avec ses propres droits. Qui le reçoit en partage peut seulement lire avec lui, ni créer ni modifier, et ne voit pas tes instructions.",
+    "mehr": "Toi seul peux le modifier ou le supprimer. Les conversations appartiennent toujours au compte de chacun. Un agent partagé ne peut rien créer ni modifier, car ses instructions viennent de quelqu'un d'autre : personne ne doit voir ses données modifiées par les instructions d'un autre.",
+    "fragen": [
+     "D'autres voient-ils mes conversations avec l'agent ?",
+     "Quelqu'un peut-il modifier mon agent ?",
+     "Pourquoi un agent partagé ne peut-il rien créer ?"
+    ]
+   }
+  }
+ }
+}

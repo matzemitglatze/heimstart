@@ -85,6 +85,62 @@
 			spur_termine_lesen: 'a lu les rendez-vous', spur_termin_anlegen: 'a ajouté un rendez-vous', spur_kontakte_suchen: 'a cherché des contacts', spur_wissen_fragen: 'a consulté le savoir', spur_fehler: 'a échoué', spur_zitat: '« {d} »' }
 	};
 	Object.keys(TEXTE_AGENTEN).forEach(function (l) { Object.keys(TEXTE_AGENTEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AGENTEN[l][k]; }); });
+	// Neu in 0.10.0: Knöpfe in der Auswahl, Details eines Agenten, Anfragen (Rechte, Änderungen an Dateien), Internet
+	var TEXTE_ANFRAGEN = {
+		de: { einstellungen: 'Einstellungen', details: 'Was darf dieser Agent?', darf: 'Darf', darf_nichts: 'Arbeitet nur mit dem, was im Gespräch steht.',
+			internet: 'Internet', seiten: 'Erlaubte Seiten', mit_sprechen: 'Mit {a} sprechen', d_assistent: 'Der allgemeine Helfer dieser Cloud. Was er darf, legt der Administrator fest.',
+			d_geteilt: 'Geteilte Agenten lesen nur. Ändern kann ihn nur, wer ihn erstellt hat.', d_vorgefertigt: 'Vom Administrator für alle eingerichtet.',
+			recht_titel: '{a} bittet um ein Recht', recht_gespraech: 'Für dieses Gespräch', recht_immer: 'Immer', recht_nein: 'Nein',
+			aend_titel: 'Änderung an {d}', aend_oeffnen: 'Datei öffnen', aend_hinweis: 'Noch nicht gespeichert. Erst „Übernehmen“ ändert die Datei.',
+			aend_zahlen: 'Zeilen: +{p} / −{m}', aend_gekuerzt: 'Die Vorschau ist gekürzt.', aend_zeile: 'ab Zeile {z}', aend_mal: '{z}-mal',
+			aend_vorher: 'Vorher', aend_nachher: 'Nachher', uebernehmen: 'Übernehmen', verwerfen: 'Verwerfen', rueckgaengig: 'Rückgängig',
+			st_erlaubt_gespraech: 'Erlaubt für dieses Gespräch', st_erlaubt_immer: 'Dauerhaft erlaubt', st_abgelehnt: 'Abgelehnt', st_veraltet: 'Nicht mehr gültig',
+			st_abgelaufen: 'Abgelaufen (nach 24 Stunden)', st_uebernommen: 'Übernommen', st_rueckgaengig: 'Rückgängig gemacht', st_verworfen: 'Verworfen',
+			st_veraltet_aend: 'Nicht übernommen: Die Datei wurde inzwischen geändert.', f_entschieden: 'Darüber wurde schon entschieden.',
+			f_rueck: 'Rückgängig ging nicht: Die Datei wurde danach noch einmal geändert.', f_nicht_erlaubt: 'Dieses Recht kann hier nicht mehr vergeben werden.',
+			f_anfrage: 'Das ging nicht. Bitte gleich noch einmal versuchen.',
+			spur_datei_aendern: 'Änderung vorgeschlagen', spur_recht_anfragen: 'Recht angefragt', spur_web_suchen: 'im Internet gesucht', spur_seite_lesen: 'Webseite gelesen' },
+		en: { einstellungen: 'Settings', details: 'What may this agent do?', darf: 'May', darf_nichts: 'Only works with what is in the conversation.',
+			internet: 'Internet', seiten: 'Allowed sites', mit_sprechen: 'Talk to {a}', d_assistent: 'The general helper of this cloud. The administrator decides what it may do.',
+			d_geteilt: 'Shared agents only read. Only the person who created it can change it.', d_vorgefertigt: 'Set up for everyone by the administrator.',
+			recht_titel: '{a} asks for a permission', recht_gespraech: 'For this conversation', recht_immer: 'Always', recht_nein: 'No',
+			aend_titel: 'Change to {d}', aend_oeffnen: 'Open file', aend_hinweis: 'Not saved yet. Only “Apply” changes the file.',
+			aend_zahlen: 'Lines: +{p} / −{m}', aend_gekuerzt: 'The preview is shortened.', aend_zeile: 'from line {z}', aend_mal: '{z} times',
+			aend_vorher: 'Before', aend_nachher: 'After', uebernehmen: 'Apply', verwerfen: 'Discard', rueckgaengig: 'Undo',
+			st_erlaubt_gespraech: 'Allowed for this conversation', st_erlaubt_immer: 'Allowed permanently', st_abgelehnt: 'Declined', st_veraltet: 'No longer valid',
+			st_abgelaufen: 'Expired (after 24 hours)', st_uebernommen: 'Applied', st_rueckgaengig: 'Undone', st_verworfen: 'Discarded',
+			st_veraltet_aend: 'Not applied: the file has changed in the meantime.', f_entschieden: 'This has already been decided.',
+			f_rueck: 'Undo failed: the file was changed again afterwards.', f_nicht_erlaubt: 'This permission can no longer be granted here.',
+			f_anfrage: 'That did not work. Please try again in a moment.',
+			spur_datei_aendern: 'proposed a change', spur_recht_anfragen: 'asked for a permission', spur_web_suchen: 'searched the web', spur_seite_lesen: 'read a web page' },
+		es: { einstellungen: 'Ajustes', details: '¿Qué puede hacer este agente?', darf: 'Puede', darf_nichts: 'Solo trabaja con lo que hay en la conversación.',
+			internet: 'Internet', seiten: 'Sitios permitidos', mit_sprechen: 'Hablar con {a}', d_assistent: 'El ayudante general de esta nube. El administrador decide qué puede hacer.',
+			d_geteilt: 'Los agentes compartidos solo leen. Solo quien lo creó puede cambiarlo.', d_vorgefertigt: 'Configurado para todos por el administrador.',
+			recht_titel: '{a} pide un permiso', recht_gespraech: 'Para esta conversación', recht_immer: 'Siempre', recht_nein: 'No',
+			aend_titel: 'Cambio en {d}', aend_oeffnen: 'Abrir archivo', aend_hinweis: 'Aún no guardado. Solo «Aplicar» cambia el archivo.',
+			aend_zahlen: 'Líneas: +{p} / −{m}', aend_gekuerzt: 'La vista previa está acortada.', aend_zeile: 'desde la línea {z}', aend_mal: '{z} veces',
+			aend_vorher: 'Antes', aend_nachher: 'Después', uebernehmen: 'Aplicar', verwerfen: 'Descartar', rueckgaengig: 'Deshacer',
+			st_erlaubt_gespraech: 'Permitido para esta conversación', st_erlaubt_immer: 'Permitido siempre', st_abgelehnt: 'Rechazado', st_veraltet: 'Ya no es válido',
+			st_abgelaufen: 'Caducado (tras 24 horas)', st_uebernommen: 'Aplicado', st_rueckgaengig: 'Deshecho', st_verworfen: 'Descartado',
+			st_veraltet_aend: 'No aplicado: el archivo ha cambiado mientras tanto.', f_entschieden: 'Esto ya se decidió.',
+			f_rueck: 'No se pudo deshacer: el archivo se cambió otra vez después.', f_nicht_erlaubt: 'Este permiso ya no se puede conceder aquí.',
+			f_anfrage: 'No funcionó. Vuelve a intentarlo en un momento.',
+			spur_datei_aendern: 'propuso un cambio', spur_recht_anfragen: 'pidió un permiso', spur_web_suchen: 'buscó en internet', spur_seite_lesen: 'leyó una página web' },
+		fr: { einstellungen: 'Paramètres', details: 'Que peut faire cet agent ?', darf: 'Peut', darf_nichts: 'Travaille seulement avec ce qui est dans la conversation.',
+			internet: 'Internet', seiten: 'Sites autorisés', mit_sprechen: 'Parler avec {a}', d_assistent: "L'aide générale de ce cloud. L'administrateur décide de ce qu'il peut faire.",
+			d_geteilt: "Les agents partagés lisent seulement. Seule la personne qui l'a créé peut le modifier.", d_vorgefertigt: "Configuré pour tous par l'administrateur.",
+			recht_titel: '{a} demande une autorisation', recht_gespraech: 'Pour cette conversation', recht_immer: 'Toujours', recht_nein: 'Non',
+			aend_titel: 'Modification de {d}', aend_oeffnen: 'Ouvrir le fichier', aend_hinweis: "Pas encore enregistré. Seul « Appliquer » modifie le fichier.",
+			aend_zahlen: 'Lignes : +{p} / −{m}', aend_gekuerzt: "L'aperçu est raccourci.", aend_zeile: 'à partir de la ligne {z}', aend_mal: '{z} fois',
+			aend_vorher: 'Avant', aend_nachher: 'Après', uebernehmen: 'Appliquer', verwerfen: 'Rejeter', rueckgaengig: 'Annuler',
+			st_erlaubt_gespraech: 'Autorisé pour cette conversation', st_erlaubt_immer: 'Autorisé durablement', st_abgelehnt: 'Refusé', st_veraltet: "N'est plus valable",
+			st_abgelaufen: 'Expiré (après 24 heures)', st_uebernommen: 'Appliqué', st_rueckgaengig: 'Annulé', st_verworfen: 'Rejeté',
+			st_veraltet_aend: 'Non appliqué : le fichier a changé entre-temps.', f_entschieden: 'Cela a déjà été décidé.',
+			f_rueck: "L'annulation a échoué : le fichier a encore été modifié ensuite.", f_nicht_erlaubt: 'Cette autorisation ne peut plus être accordée ici.',
+			f_anfrage: "Cela n'a pas marché. Réessaie dans un instant.",
+			spur_datei_aendern: 'a proposé une modification', spur_recht_anfragen: 'a demandé une autorisation', spur_web_suchen: 'a cherché sur internet', spur_seite_lesen: 'a lu une page web' }
+	};
+	Object.keys(TEXTE_ANFRAGEN).forEach(function (l) { Object.keys(TEXTE_ANFRAGEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_ANFRAGEN[l][k]; }); });
 	// Heißt der Assistent nur so (Vorgabe der Mandanten), braucht der Satz einen Artikel („Schreib dem Assistenten …“); ein Name bleibt
 	var TEXTE_ROLLE = {
 		de: { schreib: 'Schreib dem Assistenten …', denkt: 'Der Assistent denkt nach …', arbeitet: 'Der Assistent arbeitet daran … das kann eine Weile dauern' },
@@ -169,7 +225,9 @@
 		kopieren: 'M9 3h10a2 2 0 0 1 2 2v12h-2V5H9V3zM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z',
 		stift: 'M4 17.2V20h2.8l8.3-8.3-2.8-2.8L4 17.2zM19.7 7.1a1 1 0 0 0 0-1.4l-1.4-1.4a1 1 0 0 0-1.4 0l-1.3 1.3 2.8 2.8 1.3-1.3z',
 		runter: 'M7 9.5l5 5 5-5-1.4-1.4L12 11.7 8.4 8.1 7 9.5z',
-		haken: 'M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7l-9.2 9.2z'
+		haken: 'M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7l-9.2 9.2z',
+		info: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 7h2v6h-2v-6zm0-4h2v2h-2V7z',
+		zahnrad: 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.4.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6L2 13.7v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7.3-2.4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'
 	};
 
 	// ---------- Kleines, sicheres Markdown (wie kichat.js: erst alles maskieren, dann wenige Regeln) ----------
@@ -234,11 +292,13 @@
 
 	// ---------- Zustand ----------
 	var verlaufKnopfEl = null, wurzel = null, knopf = null, kopfTitel = null, verlaufBox = null, listeBox = null, kontextBox = null, eingabe = null, sendeKnopf = null, archivKnopf = null, zurueckKnopf = null, formular = null;
-	var leiste = null, agentKnopf = null, agentenBox = null, editorBox = null, atBox = null;
+	var leiste = null, agentKnopf = null, agentenBox = null, editorBox = null, detailsBox = null, atBox = null;
+	var detailsAgent = null;                                  // Agent in der Ansicht „Was darf dieser Agent?“
+	var kartenMeldung = {};                                   // Anfrage-ID -> Fehlermeldung auf der Karte
 	var offen = false, ansicht = 'chat';
 	var aktuell = { id: null, titel: '', nachrichten: [], agent: null };   // das gezeigte Gespräch (id null: neu, noch nicht angelegt)
 	// Agenten (GET /agenten): Liste, Vorgabe, was das Konto darf. gewaehlt: Agent für das nächste neue Gespräch
-	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '' };
+	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '', admin: false, internet: 'aus', suche: false };
 	var gewaehlt = parseInt(lies('hsChatAgent') || '', 10);
 	if (isNaN(gewaehlt)) { gewaehlt = null; }
 	var bearbeitet = null;                                    // Agent im Formular (null: neu)
@@ -280,7 +340,7 @@
 		wurzel.style.setProperty('--hs-chat-feder', feder(0.82, 0.5));
 
 		var kopf = el('header', 'hs-chat-kopf');
-		zurueckKnopf = ikon('zurueck', t('zurueck'), function () { ansichtWechseln(ansicht === 'editor' ? 'agenten' : 'chat'); });
+		zurueckKnopf = ikon('zurueck', t('zurueck'), function () { ansichtWechseln(unterAgenten() ? 'agenten' : 'chat'); });
 		zurueckKnopf.hidden = true;
 		var verlaufKnopf = ikon('liste', t('verlauf'), function () { listeOeffnen(); });
 		verlaufKnopf.classList.add('hs-chat-verlaufknopf');
@@ -318,6 +378,9 @@
 		editorBox = el('div', 'hs-chat-liste hs-chat-editor');
 		editorBox.hidden = true;
 		wurzel.appendChild(editorBox);
+		detailsBox = el('div', 'hs-chat-liste hs-chat-details');
+		detailsBox.hidden = true;
+		wurzel.appendChild(detailsBox);
 
 		formular = el('form', 'hs-chat-eingabe');
 		eingabe = el('textarea');
@@ -355,11 +418,14 @@
 			if (e.key !== 'Escape') { return; }
 			e.stopPropagation();
 			if (atOffen()) { atZu(); return; }
-			if (ansicht !== 'chat') { ansichtWechseln(ansicht === 'editor' ? 'agenten' : 'chat'); return; }
+			if (document.querySelector('.hs-erk') && window.HeimstartErklaerung) { window.HeimstartErklaerung.schliessen(true); return; }
+			if (ansicht !== 'chat') { ansichtWechseln(unterAgenten() ? 'agenten' : 'chat'); return; }
 			oeffnen(false);
 		});
 		document.body.appendChild(wurzel);
 	}
+	// Editor und Details hängen unter der Auswahl der Agenten: „Zurück“ führt dorthin
+	function unterAgenten() { return ansicht === 'editor' || ansicht === 'details'; }
 	function ikon(name, titel, tat) {
 		var b = el('button', 'hs-chat-ikon');
 		b.type = 'button';
@@ -423,7 +489,8 @@
 	function zeichneAlles() {
 		if (!wurzel) { return; }
 		kopfTitel.textContent = ansicht === 'liste' ? t('verlauf') : (ansicht === 'agenten' ? t('agenten')
-			: (ansicht === 'editor' ? window.HeimstartAgentEditor.titel(!bearbeitet) : (aktuell.titel || t('neu_titel'))));
+			: (ansicht === 'editor' ? window.HeimstartAgentEditor.titel(!bearbeitet)
+			: (ansicht === 'details' && detailsAgent ? (detailsAgent.id === 0 ? NAME : detailsAgent.name) : (aktuell.titel || t('neu_titel')))));
 		archivKnopf.hidden = ansicht !== 'chat' || !aktuell.id || !aktuell.nachrichten.length;
 		zeichneAgentKnopf();
 		archivKnopf.setAttribute('title', aktuell.archiviert ? t('herausholen') : t('archivieren'));
@@ -433,6 +500,7 @@
 		zeichneVerlauf();
 		if (ansicht === 'liste') { zeichneListe(); }
 		if (ansicht === 'agenten') { zeichneAgenten(); }
+		if (ansicht === 'details') { zeichneDetails(); }
 	}
 
 	function nachrichtKnoten(n) {
@@ -478,11 +546,14 @@
 			var zeile = el('div', 'hs-chat-spur');
 			zeile.appendChild(el('span', 'hs-chat-spur-titel', t('werkzeuge_spur') + ':'));
 			spur.forEach(function (w) {
-				var eintrag = el('span', 'hs-chat-spur-eintrag' + (w.ok ? '' : ' ist-fehler'), t('spur_' + w.w) + (w.d ? ' ' + t('spur_zitat').replace('{d}', function () { return w.d; }) : '') + (w.ok ? '' : ' (' + t('spur_fehler') + ')'));
+				// Beim Anfragen eines Rechts steht dessen Kennung in der Spur: als Namen zeigen
+				var d = w.w === 'recht_anfragen' && w.d ? window.HeimstartAgentEditor.rechtName(w.d) : w.d;
+				var eintrag = el('span', 'hs-chat-spur-eintrag' + (w.ok ? '' : ' ist-fehler'), t('spur_' + w.w) + (d ? ' ' + t('spur_zitat').replace('{d}', function () { return d; }) : '') + (w.ok ? '' : ' (' + t('spur_fehler') + ')'));
 				zeile.appendChild(eintrag);
 			});
 			k.appendChild(zeile);
 		}
+		(n.anfragen || []).forEach(function (an) { k.appendChild(anfrageKarte(an, a)); });
 		var kop = el('button', 'hs-chat-kopieren');
 		kop.type = 'button';
 		kop.setAttribute('title', t('kopieren'));
@@ -651,6 +722,7 @@
 		listeBox.hidden = wohin !== 'liste';
 		agentenBox.hidden = wohin !== 'agenten';
 		editorBox.hidden = wohin !== 'editor';
+		detailsBox.hidden = wohin !== 'details';
 		formular.hidden = wohin !== 'chat';
 		zurueckKnopf.hidden = wohin === 'chat';
 		verlaufKnopfEl.hidden = wohin !== 'chat';
@@ -660,7 +732,8 @@
 		// Den Fokus in die neue Ansicht holen: sonst landet er nach Escape oder Speichern auf der Seite, und Escape erreicht das Fenster nicht mehr
 		if (offen) {
 			var ziel = wohin === 'chat' ? eingabe
-				: (wohin === 'agenten' ? agentenBox.querySelector('.ist-aktuell .hs-chat-zeile-haupt') || agentenBox.querySelector('button') : (wohin === 'liste' ? zurueckKnopf : null));
+				: (wohin === 'agenten' ? agentenBox.querySelector('.ist-aktuell .hs-chat-zeile-haupt') || agentenBox.querySelector('button')
+				: (wohin === 'liste' || wohin === 'details' ? zurueckKnopf : null));
 			if (ziel) { ziel.focus({ preventScroll: true }); }
 		}
 	}
@@ -738,6 +811,7 @@
 				var d = r.daten;
 				AG.liste = d.agenten; AG.standard = d.standard; AG.darfAnlegen = !!d.darfAnlegen; AG.darfTeilen = !!d.darfTeilen;
 				AG.werkzeuge = d.werkzeuge || []; AG.gruppen = d.gruppen || []; AG.ordner = d.ordner || '';
+				AG.admin = !!d.admin; AG.internet = d.internet || 'aus'; AG.suche = !!d.suche;
 				AG.geladen = true;
 				if (gewaehlt !== null && !agentVon(gewaehlt)) { gewaehlt = null; spei('hsChatAgent', null); }
 			}
@@ -826,11 +900,18 @@
 				if (ak && ak.id === a.id) { var h = svg(PFADE.haken); h.classList.add('hs-chat-agent-haken'); haupt.appendChild(h); }
 				haupt.addEventListener('click', function () { agentWaehlen(a); });
 				zeile.appendChild(haupt);
-				if (a.eigen) {
-					var aktionen = el('span', 'hs-chat-zeile-aktionen');
-					aktionen.appendChild(zeilenIkon(t('bearbeiten'), 'stift', function () { editorOeffnen(a); }));
-					zeile.appendChild(aktionen);
+				// Ein Knopf je Agent (sichtbar beim Darüberfahren): eigene bearbeiten, vorgefertigte und den Assistenten als Administrator
+				// in der Verwaltung, alle anderen ansehen (was sie dürfen)
+				var aktionen = el('span', 'hs-chat-zeile-aktionen');
+				var anzeigeName = a.id === 0 ? NAME : a.name;
+				if (a.eigen && !a.vorgefertigt) {
+					aktionen.appendChild(zeilenIkon(t('bearbeiten') + ': ' + anzeigeName, 'stift', function () { editorOeffnen(a); }));
+				} else if (AG.admin && (a.vorgefertigt || a.id === 0)) {
+					aktionen.appendChild(zeilenIkon(t('einstellungen') + ': ' + anzeigeName, 'zahnrad', function () { location.href = verwaltungAdresse(a); }));
+				} else {
+					aktionen.appendChild(zeilenIkon(t('details') + ' ' + anzeigeName, 'info', function () { detailsOeffnen(a); }));
 				}
+				zeile.appendChild(aktionen);
 				agentenBox.appendChild(zeile);
 			});
 		}
@@ -865,6 +946,15 @@
 		editorBox.textContent = '';
 		window.HeimstartAgentEditor.oeffnen(editorBox, {
 			agent: a, werkzeuge: AG.werkzeuge, gruppen: AG.darfTeilen ? AG.gruppen : [], verwaltung: false, ordner: AG.ordner,
+			schritte: !a, internetMax: AG.internet, suche: AG.suche,
+			namen: AG.liste.map(function (x) { return String(x.id === 0 ? NAME : x.name).toLowerCase(); }),
+			entwurf: function (d) {
+				var rechte = d.werkzeuge.map(function (g) { return window.HeimstartAgentEditor.rechtName(g); });
+				return api('POST', '/agenten/entwurf', { name: d.name, beschreibung: d.beschreibung, anweisung: d.anweisung, rechte: rechte, sprache: d.sprache }).then(function (r) {
+					if (r.status === 200 && r.daten && r.daten.anweisung) { return r.daten.anweisung; }
+					throw (r.daten && r.daten.fehler) || 'fehler';
+				});
+			},
 			speichern: function (d) {
 				return api(a ? 'PUT' : 'POST', a ? '/agenten/' + a.id : '/agenten', { agent: d }).then(function (r) {
 					if (r.status === 200 && r.daten && r.daten.agent) {
@@ -886,6 +976,202 @@
 			schliessen: function () { ansichtWechseln('agenten'); }
 		});
 		if (a) { var erstes = editorBox.querySelector('input'); if (erstes) { erstes.focus({ preventScroll: true }); } }
+	}
+
+	// ---------- Details: was ein Agent darf (für Agenten, die man nicht selbst bearbeiten kann) ----------
+	function verwaltungAdresse(a) {
+		return webroot() + '/index.php/settings/admin/heimstart' + (a.id === 0 ? '#hs-verw-chat' : '#agent-' + a.id);
+	}
+	function detailsOeffnen(a) {
+		detailsAgent = a;
+		ansichtWechseln('details');
+	}
+	function zeichneDetails() {
+		detailsBox.textContent = '';
+		var a = detailsAgent ? agentVon(detailsAgent.id) || detailsAgent : null;
+		if (!a) { return; }
+		var E = window.HeimstartAgentEditor;
+		var kopf = el('div', 'hs-chat-details-kopf');
+		kopf.appendChild(E.symbol(a, 'gross'));
+		var name = el('div', 'hs-chat-details-name');
+		name.appendChild(el('strong', '', a.id === 0 ? NAME : a.name));
+		if (a.von) { name.appendChild(el('span', 'hs-chat-agent-info', t('von').replace('{v}', a.von))); }
+		kopf.appendChild(name);
+		detailsBox.appendChild(kopf);
+		if (a.id !== 0 && a.beschreibung) { detailsBox.appendChild(el('p', 'hs-chat-details-text', a.beschreibung)); }
+		if (a.id === 0) {
+			detailsBox.appendChild(el('p', 'hs-chat-details-text', t('d_assistent')));
+		} else {
+			detailsBox.appendChild(el('div', 'hs-chat-abschnitt', t('details')));
+			var liste = el('ul', 'hs-chat-details-liste');
+			(a.werkzeuge || []).forEach(function (g) {
+				var li = el('li', 'hs-chat-details-recht');
+				li.appendChild(el('span', '', E.rechtName(g)));
+				var h = window.HeimstartErklaerung ? window.HeimstartErklaerung.knopf(g, E.rechtName(g)) : null;
+				if (h) { li.appendChild(h); }
+				liste.appendChild(li);
+			});
+			if (a.internet && a.internet !== 'aus') {
+				var li = el('li', 'hs-chat-details-recht');
+				li.appendChild(el('span', '', t('internet') + ': ' + E.stufeName(a.internet)));
+				var hi = window.HeimstartErklaerung ? window.HeimstartErklaerung.knopf('internet', t('internet')) : null;
+				if (hi) { li.appendChild(hi); }
+				liste.appendChild(li);
+				if (a.internet === 'liste' && a.seiten && a.seiten.length) {
+					liste.appendChild(el('li', 'hs-chat-details-seiten', t('seiten') + ': ' + a.seiten.join(', ')));
+				}
+			}
+			if (!liste.children.length) { liste.appendChild(el('li', 'hs-chat-details-leer', t('darf_nichts'))); }
+			detailsBox.appendChild(liste);
+			detailsBox.appendChild(el('p', 'hs-chat-hinweis', a.vorgefertigt ? t('d_vorgefertigt') : t('d_geteilt')));
+		}
+		var los = el('button', 'hs-chat-details-los');
+		los.type = 'button';
+		los.textContent = t('mit_sprechen').replace('{a}', a.id === 0 ? NAME : a.name);
+		los.addEventListener('click', function () { agentWaehlen(a); });
+		detailsBox.appendChild(los);
+	}
+
+	// ---------- Anfragen im Gespräch: Rechte und Änderungen an Dateien ----------
+	function anfrageKarte(an, agent) {
+		var karte = el('div', 'hs-chat-anfrage hs-chat-anfrage-' + an.art + ' ist-' + an.status);
+		karte.setAttribute('role', 'group');
+		var E = window.HeimstartAgentEditor;
+		var wer = agent ? (agent.id === 0 ? NAME : agent.name) : '…';
+		if (an.art === 'recht') {
+			karte.setAttribute('aria-label', t('recht_titel').replace('{a}', wer));
+			var kopf = el('div', 'hs-chat-anfrage-kopf');
+			kopf.appendChild(el('span', 'hs-chat-anfrage-titel', t('recht_titel').replace('{a}', wer)));
+			karte.appendChild(kopf);
+			var recht = el('div', 'hs-chat-anfrage-rechtname');
+			recht.appendChild(el('strong', '', E.rechtName(an.recht)));
+			var h = window.HeimstartErklaerung ? window.HeimstartErklaerung.knopf(an.recht, E.rechtName(an.recht)) : null;
+			if (h) { recht.appendChild(h); }
+			karte.appendChild(recht);
+			if (an.grund) { karte.appendChild(el('p', 'hs-chat-anfrage-grund', an.grund)); }
+			if (an.status === 'offen') {
+				var knoepfe = el('div', 'hs-chat-anfrage-knoepfe');
+				knoepfe.appendChild(kartenKnopf(t('recht_gespraech'), true, function (b) { entscheiden(an, 'gespraech', b); }));
+				if (an.immer) { knoepfe.appendChild(kartenKnopf(t('recht_immer'), false, function (b) { entscheiden(an, 'immer', b); })); }
+				knoepfe.appendChild(kartenKnopf(t('recht_nein'), false, function (b) { entscheiden(an, 'nein', b); }));
+				karte.appendChild(knoepfe);
+			} else {
+				karte.appendChild(el('div', 'hs-chat-anfrage-status', an.status === 'erlaubt' ? t(an.umfang === 'immer' ? 'st_erlaubt_immer' : 'st_erlaubt_gespraech') : t('st_' + an.status)));
+			}
+		} else {
+			var d = an.datei || {};
+			karte.setAttribute('aria-label', t('aend_titel').replace('{d}', d.name || ''));
+			var kopf2 = el('div', 'hs-chat-anfrage-kopf');
+			kopf2.appendChild(svg(PFADE.datei));
+			kopf2.appendChild(el('span', 'hs-chat-anfrage-titel', t('aend_titel').replace('{d}', d.name || '')));
+			if (d.link) {
+				var l = el('a', 'hs-chat-anfrage-link', t('aend_oeffnen'));
+				l.href = d.link;
+				kopf2.appendChild(l);
+			}
+			karte.appendChild(kopf2);
+			if (an.status === 'offen' || an.status === 'uebernommen' || an.status === 'rueckgaengig') { karte.appendChild(vorschauKnoten(an)); }
+			if (an.status === 'offen') {
+				karte.appendChild(el('p', 'hs-chat-anfrage-grund', t('aend_hinweis')));
+				var k2 = el('div', 'hs-chat-anfrage-knoepfe');
+				k2.appendChild(kartenKnopf(t('uebernehmen'), true, function (b) { entscheiden(an, 'uebernehmen', b); }));
+				k2.appendChild(kartenKnopf(t('verwerfen'), false, function (b) { entscheiden(an, 'verwerfen', b); }));
+				karte.appendChild(k2);
+			} else {
+				var st = el('div', 'hs-chat-anfrage-status', t(an.status === 'veraltet' ? 'st_veraltet_aend' : 'st_' + an.status));
+				if (an.status === 'uebernommen') {
+					var r = kartenKnopf(t('rueckgaengig'), false, function (b) { zuruecknehmen(an, b); });
+					r.classList.add('hs-chat-anfrage-rueck');
+					st.appendChild(r);
+				}
+				karte.appendChild(st);
+			}
+		}
+		if (kartenMeldung[an.id]) { var m = el('p', 'hs-chat-anfrage-meldung', kartenMeldung[an.id]); m.setAttribute('role', 'alert'); karte.appendChild(m); }
+		return karte;
+	}
+	function kartenKnopf(text, primaer, tat) {
+		var b = el('button', 'hs-chat-anfrage-knopf' + (primaer ? ' ist-primaer' : ''), text);
+		b.type = 'button';
+		b.addEventListener('click', function () { tat(b); });
+		return b;
+	}
+	// Vorschau: bei Textdateien die geänderten Zeilen, bei Office-Dateien die ersetzten Stellen (vorher/nachher, [[…]] markiert)
+	function vorschauKnoten(an) {
+		var v = an.vorschau || {};
+		var box = el('div', 'hs-chat-vorschau');
+		if (an.dateiart === 'text') {
+			box.appendChild(el('div', 'hs-chat-vorschau-zahlen', t('aend_zahlen').replace('{p}', v.hinzu || 0).replace('{m}', v.entfernt || 0)));
+			(v.bloecke || []).forEach(function (b) {
+				var block = el('div', 'hs-chat-diff');
+				block.appendChild(el('div', 'hs-chat-diff-kopf', t('aend_zeile').replace('{z}', b.neu)));
+				(b.zeilen || []).forEach(function (z) {
+					var zeile = el('div', 'hs-chat-diff-zeile ' + (z[0] === '+' ? 'ist-neu' : (z[0] === '-' ? 'ist-alt' : 'ist-gleich')));
+					zeile.appendChild(el('span', 'hs-chat-diff-zeichen', z[0] === '=' ? ' ' : (z[0] === '+' ? '+' : '−')));
+					zeile.appendChild(el('span', 'hs-chat-diff-text', z[1] === '' ? ' ' : z[1]));
+					block.appendChild(zeile);
+				});
+				box.appendChild(block);
+			});
+			if (v.gekuerzt) { box.appendChild(el('div', 'hs-chat-vorschau-zahlen', t('aend_gekuerzt'))); }
+			return box;
+		}
+		(v.ersetzungen || []).forEach(function (e) {
+			var stelle = el('div', 'hs-chat-ersetzung');
+			stelle.appendChild(markiert(e.vorher || e.alt, 'del', t('aend_vorher')));
+			stelle.appendChild(markiert(e.nachher || e.neu, 'ins', t('aend_nachher')));
+			if (e.anzahl > 1) { stelle.appendChild(el('div', 'hs-chat-vorschau-zahlen', t('aend_mal').replace('{z}', e.anzahl))); }
+			box.appendChild(stelle);
+		});
+		return box;
+	}
+	function markiert(text, tag, titel) {
+		var zeile = el('div', 'hs-chat-ersetzung-' + tag);
+		zeile.appendChild(el('span', 'hs-chat-ersetzung-titel', titel));
+		var inhalt = el('span', 'hs-chat-ersetzung-text');
+		String(text || '').split(/(\[\[[\s\S]*?\]\])/).forEach(function (teil) {
+			if (/^\[\[[\s\S]*\]\]$/.test(teil)) { inhalt.appendChild(el(tag, '', teil.slice(2, -2))); } else if (teil) { inhalt.appendChild(document.createTextNode(teil)); }
+		});
+		zeile.appendChild(inhalt);
+		return zeile;
+	}
+	function entscheiden(an, entscheidung, knopf) {
+		if (!aktuell.id) { return; }
+		var id = aktuell.id;
+		var weiter = an.art === 'recht' && entscheidung !== 'nein';
+		if (weiter && wartet) { kartenMeldung[an.id] = t('laeuft'); zeichneAlles(); return; }
+		delete kartenMeldung[an.id];
+		Array.prototype.forEach.call(knopf.parentNode.querySelectorAll('button'), function (b) { b.disabled = true; });
+		if (weiter) {
+			// Der Agent macht gleich weiter: wie beim Senden einen Platzhalter zeigen
+			wartet = true;
+			aktuell.nachrichten.push({ id: -2, rolle: 'assistant', text: '', status: 'laeuft', kontext: null, zeit: Math.floor(Date.now() / 1000), agent: an.agent });
+			zeichneAlles();
+		}
+		api('POST', '/chat/' + id + '/anfrage/' + an.id, { entscheidung: entscheidung }).then(function (r) {
+			if (r.daten && r.daten.chat && r.daten.nachrichten) {
+				if (r.status !== 200) { kartenMeldung[an.id] = r.daten.fehler === 'nicht_erlaubt' ? t('f_nicht_erlaubt') : (r.daten.fehler === 'abgelaufen' ? t('st_abgelaufen') : t('f_entschieden')); }
+				if (aktuell.id === id) { uebernehmen(r.daten); }
+				return;
+			}
+			if (weiter && !(r.daten && r.daten.fehler) && r.status >= 500) { abfrageStart(id); return; }
+			kartenMeldung[an.id] = r.daten && r.daten.fehler === 'laeuft' ? t('laeuft') : t('f_anfrage');
+			holen(id);
+		}, function () {
+			if (weiter) { abfrageStart(id); return; }
+			kartenMeldung[an.id] = t('f_anfrage');
+			holen(id);
+		});
+	}
+	function zuruecknehmen(an, knopf) {
+		if (!aktuell.id) { return; }
+		var id = aktuell.id;
+		knopf.disabled = true;
+		delete kartenMeldung[an.id];
+		api('POST', '/chat/' + id + '/anfrage/' + an.id + '/rueckgaengig', {}).then(function (r) {
+			if (r.status !== 200) { kartenMeldung[an.id] = r.status === 409 ? t('f_rueck') : t('f_anfrage'); }
+			if (r.daten && r.daten.chat && r.daten.nachrichten && aktuell.id === id) { uebernehmen(r.daten); } else { holen(id); }
+		}, function () { kartenMeldung[an.id] = t('f_anfrage'); holen(id); });
 	}
 
 	// ---------- @-Vorschläge beim Tippen ----------

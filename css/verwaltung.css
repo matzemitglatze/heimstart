@@ -27,6 +27,7 @@
 #heimstart-verwaltung .hs-verw-feldname { font-weight: 600; }
 #heimstart-verwaltung .hs-verw-feld input { width: 100%; margin: 0; }
 #heimstart-verwaltung .hs-verw-knoepfe { display: flex; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+#heimstart-verwaltung [hidden] { display: none !important; }
 #heimstart-verwaltung .hs-verw-ausgabe { color: var(--color-text-maxcontrast); }
 #heimstart-verwaltung .hs-verw-ausgabe.hs-verw-fehler { color: var(--color-error-text, #c00); }
 #heimstart-verwaltung .hs-verw-stand { margin: 12px 0; font-weight: 600; }

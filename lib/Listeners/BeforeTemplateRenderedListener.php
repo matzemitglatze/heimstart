@@ -155,6 +155,7 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			]);
 			Util::addStyle(Application::APP_ID, 'chat');
 			Util::addStyle(Application::APP_ID, 'agenteditor');
+			Util::addScript(Application::APP_ID, 'erklaerung');
 			Util::addScript(Application::APP_ID, 'agenteditor');
 			Util::addScript(Application::APP_ID, 'chat');
 		} catch (\Throwable $e) {

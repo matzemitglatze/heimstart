@@ -14,6 +14,7 @@ class Admin implements ISettings {
 	public function getForm(): TemplateResponse {
 		Util::addStyle(Application::APP_ID, 'verwaltung');
 		Util::addStyle(Application::APP_ID, 'agenteditor');
+		Util::addScript(Application::APP_ID, 'erklaerung');
 		Util::addScript(Application::APP_ID, 'agenteditor');
 		Util::addScript(Application::APP_ID, 'verwaltung');
 		return new TemplateResponse(Application::APP_ID, 'verwaltung', [], '');

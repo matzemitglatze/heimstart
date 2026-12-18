@@ -23,7 +23,11 @@ use OCP\IUserManager;
  * - **Der Assistent (Agent 0):** OpenClaw wie bisher, steht in keiner Tabelle, nur wenn das Gateway verbunden ist.
  *
  * App-Einstellungen: agenten_eigene (1/0, Konten dürfen eigene anlegen), agenten_teilen (1/0, mit ihren Gruppen teilen),
- * agenten_werkzeuge (Werkzeug-Gruppen, die eigene Agenten haben dürfen; leer/fehlt = alle).
+ * agenten_werkzeuge (Werkzeug-Gruppen, die eigene Agenten haben dürfen; leer/fehlt = alle), agenten_internet (seit 0.10.0: höchste
+ * Internet-Stufe eigener Agenten, 'aus' (Vorgabe), 'liste' oder 'alle'; vorgefertigte Agenten stellt der Administrator selbst ein).
+ *
+ * Internet je Agent (0.10.0): 'aus', 'liste' (nur die Seiten in „seiten“) oder 'alle' (suchen und öffentliche Seiten lesen). Schreiben im
+ * Internet (Formulare, Bestellungen, Anmelden) gibt es bewusst nicht, siehe Netz.php.
  */
 class Agenten {
 	public const ASSISTENT = 0;
@@ -33,6 +37,7 @@ class Agenten {
 	public const MAX_ANWEISUNG = 8000;
 	/** So viele Agenten antworten höchstens auf eine Nachricht (mehrere @-Erwähnungen) */
 	public const MAX_ANTWORTER = 3;
+	public const INTERNET = ['aus' => 0, 'liste' => 1, 'alle' => 2];
 
 	public function __construct(
 		private IDBConnection $db,
@@ -42,6 +47,7 @@ class Agenten {
 		private IAppConfig $config,
 		private Assistent $assistent,
 		private Sprachmodell $modell,
+		private Anfragen $anfragen,
 	) {
 	}
 
@@ -55,9 +61,19 @@ class Agenten {
 		return $this->config->getValueString(Application::APP_ID, 'agenten_teilen', '1') !== '0';
 	}
 
-	/** @return list<string> Werkzeug-Gruppen, die eigene Agenten der Konten haben dürfen */
+	/** Höchste Internet-Stufe für eigene Agenten (und für Rechte, die eine Person im Gespräch erlaubt) */
+	public function internetFuerEigene(): string {
+		$w = $this->config->getValueString(Application::APP_ID, 'agenten_internet', 'aus');
+		return isset(self::INTERNET[$w]) ? $w : 'aus';
+	}
+
+	private static function kleinere(string $a, string $b): string {
+		return (self::INTERNET[$a] ?? 0) <= (self::INTERNET[$b] ?? 0) ? $a : $b;
+	}
+
+	/** @return list<string> Werkzeug-Gruppen, die eigene Agenten der Konten haben dürfen (ohne Internet, das hat eigene Stufen) */
 	public function werkzeugeFuerEigene(): array {
-		$alle = array_keys(Werkzeuge::GRUPPEN);
+		$alle = array_values(array_diff(array_keys(Werkzeuge::GRUPPEN), ['internet']));
 		if (!$this->config->hasKey(Application::APP_ID, 'agenten_werkzeuge')) {
 			return $alle;
 		}
@@ -96,6 +112,8 @@ class Agenten {
 			],
 			'motor' => (string)$z['motor'] === 'openclaw' ? 'openclaw' : 'nextcloud',
 			'ziel' => (string)($z['ziel'] ?? ''),
+			'internet' => isset(self::INTERNET[(string)($z['internet'] ?? '')]) ? (string)$z['internet'] : 'aus',
+			'seiten' => Netz::seitenListe((string)($z['seiten'] ?? '')),
 			'erstellt' => (int)$z['erstellt'],
 			'geaendert' => (int)$z['geaendert'],
 		];
@@ -114,7 +132,7 @@ class Agenten {
 		}
 		return ['id' => self::ASSISTENT, 'besitzer' => '', 'vorgefertigt' => true, 'name' => $name, 'symbol' => '', 'farbe' => 'assistent',
 			'beschreibung' => '', 'anweisung' => '', 'werkzeuge' => [], 'freigabe' => ['alle' => true, 'gruppen' => []], 'motor' => 'openclaw',
-			'ziel' => '', 'erstellt' => 0, 'geaendert' => 0];
+			'ziel' => '', 'internet' => 'aus', 'seiten' => [], 'erstellt' => 0, 'geaendert' => 0];
 	}
 
 	/** @return list<array<string, mixed>> */
@@ -211,7 +229,7 @@ class Agenten {
 		if ($agent['motor'] !== 'nextcloud') {
 			return [];
 		}
-		$gruppen = $agent['werkzeuge'];
+		$gruppen = array_diff($agent['werkzeuge'], ['internet']);
 		if (!$agent['vorgefertigt']) {
 			$gruppen = array_intersect($gruppen, $this->werkzeugeFuerEigene());
 			if ($agent['besitzer'] !== $uid) {
@@ -219,6 +237,71 @@ class Agenten {
 			}
 		}
 		return array_values(array_intersect(array_keys(Werkzeuge::GRUPPEN), $gruppen));
+	}
+
+	/**
+	 * Alles, was der Agent in diesem Gespräch wirklich darf (0.10.0): Werkzeug-Gruppen (eingestellt und im Gespräch erlaubt), Internet-Stufe
+	 * mit Seiten, und was er noch anfragen kann. Anfragen kann er nur Rechte, die der Administrator eigenen Agenten erlaubt; ein geteilter
+	 * Agent nichts, was anlegt oder ändert. Internet nur, wenn eigene Agenten das ganze Internet lesen dürfen.
+	 *
+	 * @return array{gruppen: list<string>, internet: string, seiten: list<string>, anfragbar: list<string>}
+	 */
+	public function wirksam(array $agent, string $uid, ?int $chatId = null): array {
+		if ($agent['motor'] !== 'nextcloud') {
+			return ['gruppen' => [], 'internet' => 'aus', 'seiten' => [], 'anfragbar' => []];
+		}
+		$fremd = !$agent['vorgefertigt'] && $agent['besitzer'] !== $uid;
+		$max = $this->internetFuerEigene();
+		$gruppen = $this->wirksameWerkzeuge($agent, $uid);
+		$internet = $agent['vorgefertigt'] ? $agent['internet'] : self::kleinere($agent['internet'], $max);
+		$seiten = $agent['seiten'];
+		if ($internet === 'liste' && $seiten === []) {
+			$internet = 'aus';
+		}
+		$fuerAnfragen = array_values(array_diff($this->werkzeugeFuerEigene(), $fremd ? Werkzeuge::SCHREIBEND : []));
+		if ($chatId !== null && $chatId > 0) {
+			foreach ($this->anfragen->erlaubteRechte($chatId, (int)$agent['id']) as $r) {
+				if ($r === 'internet') {
+					if ($max === 'alle') {
+						$internet = 'alle';
+					}
+				} elseif (in_array($r, $fuerAnfragen, true) && !in_array($r, $gruppen, true)) {
+					$gruppen[] = $r;
+				}
+			}
+		}
+		$gruppen = array_values(array_intersect(array_keys(Werkzeuge::GRUPPEN), $gruppen));
+		$anfragbar = array_values(array_diff($fuerAnfragen, $gruppen));
+		if ($internet !== 'alle' && $max === 'alle') {
+			$anfragbar[] = 'internet';
+		}
+		return ['gruppen' => $gruppen, 'internet' => $internet, 'seiten' => $internet === 'liste' ? $seiten : [], 'anfragbar' => $anfragbar];
+	}
+
+	/** Recht dauerhaft geben (Anfrage im Gespräch, „Immer“), nur bei eigenen Agenten */
+	public function rechtDauerhaft(string $uid, int $id, string $recht): bool {
+		$a = $this->holen($id);
+		if ($a === null || $a['vorgefertigt'] || $a['besitzer'] !== $uid) {
+			return false;
+		}
+		if ($recht === 'internet') {
+			if ($this->internetFuerEigene() !== 'alle') {
+				return false;
+			}
+			$werte = ['internet' => 'alle'];
+		} else {
+			if (!in_array($recht, $this->werkzeugeFuerEigene(), true)) {
+				return false;
+			}
+			$werte = ['werkzeuge' => implode(',', array_values(array_unique(array_merge($a['werkzeuge'], [$recht]))))];
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('hs_agenten');
+		foreach ($werte + ['geaendert' => $this->zeit->getTime()] as $spalte => $wert) {
+			$qb->set($spalte, $qb->createNamedParameter($wert, is_int($wert) ? IQueryBuilder::PARAM_INT : IQueryBuilder::PARAM_STR));
+		}
+		$qb->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)));
+		return $qb->executeStatement() > 0;
 	}
 
 	// ---------- @-Erwähnungen ----------
@@ -313,9 +396,18 @@ class Agenten {
 		$symbol = mb_substr(trim(str_replace(['<', '>', '&'], '', (string)($d['symbol'] ?? ''))), 0, 8);
 		$farbe = in_array($d['farbe'] ?? '', self::FARBEN, true) ? (string)$d['farbe'] : 'blau';
 
-		$werkzeuge = array_values(array_intersect(array_keys(Werkzeuge::GRUPPEN), array_map('strval', (array)($d['werkzeuge'] ?? []))));
+		$werkzeuge = array_values(array_diff(array_intersect(array_keys(Werkzeuge::GRUPPEN), array_map('strval', (array)($d['werkzeuge'] ?? []))), ['internet']));
 		if (!$vorgefertigt) {
 			$werkzeuge = array_values(array_intersect($werkzeuge, $this->werkzeugeFuerEigene()));
+		}
+		// Internet: Stufe und Seiten; eigene Agenten höchstens bis zur Stufe, die der Administrator erlaubt
+		$internet = isset(self::INTERNET[(string)($d['internet'] ?? '')]) ? (string)$d['internet'] : ($alt['internet'] ?? 'aus');
+		$seiten = Netz::seitenListe(is_array($d['seiten'] ?? null) ? array_map('strval', $d['seiten']) : (string)($d['seiten'] ?? implode("\n", $alt['seiten'] ?? [])));
+		if (!$vorgefertigt) {
+			$internet = self::kleinere($internet, $this->internetFuerEigene());
+		}
+		if ($internet === 'liste' && $seiten === []) {
+			return 'seiten_fehlen';
 		}
 
 		$freigabeEin = is_array($d['freigabe'] ?? null) ? $d['freigabe'] : [];
@@ -341,12 +433,14 @@ class Agenten {
 			}
 			$motor = 'openclaw';
 			$werkzeuge = [];
+			$internet = 'aus';
 		}
 
 		$jetzt = $this->zeit->getTime();
 		$werte = [
 			'name' => $name, 'symbol' => $symbol, 'farbe' => $farbe, 'beschreibung' => $beschreibung, 'anweisung' => $anweisung,
 			'werkzeuge' => implode(',', $werkzeuge), 'freigabe' => json_encode($freigabe, JSON_UNESCAPED_UNICODE), 'motor' => $motor, 'ziel' => $ziel,
+			'internet' => $internet, 'seiten' => implode("\n", $seiten),
 		];
 		$qb = $this->db->getQueryBuilder();
 		if ($alt === null) {

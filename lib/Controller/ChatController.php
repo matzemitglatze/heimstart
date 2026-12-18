@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace OCA\Heimstart\Controller;
 
 use OCA\Heimstart\AppInfo\Application;
+use OCA\Heimstart\Service\Aenderungen;
 use OCA\Heimstart\Service\Agenten;
 use OCA\Heimstart\Service\Agentenlauf;
+use OCA\Heimstart\Service\Anfragen;
 use OCA\Heimstart\Service\Assistent;
 use OCA\Heimstart\Service\Chats;
 use OCA\Heimstart\Service\Kontext;
@@ -47,8 +49,15 @@ class ChatController extends Controller {
 		private IAppConfig $config,
 		private IConfig $nutzerConfig,
 		private LoggerInterface $logger,
+		private Anfragen $anfragen,
+		private Aenderungen $aenderungen,
 	) {
 		parent::__construct($appName, $request);
+	}
+
+	/** Nachrichten mit den Anfragen der Agenten (Rechte, Änderungsvorschläge) */
+	private function nachrichten(int $chatId): array {
+		return $this->anfragen->anhaengen($chatId, $this->chats->nachrichten($chatId));
 	}
 
 	private function uid(): ?string {
@@ -92,7 +101,7 @@ class ChatController extends Controller {
 			return new DataResponse(['fehler' => 'nicht_gefunden'], Http::STATUS_NOT_FOUND);
 		}
 		$this->chats->antwortLaeuft($id);   // hängende Antworten als gescheitert markieren
-		return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->chats->nachrichten($id)]);
+		return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)]);
 	}
 
 	/** Mit welchem Agenten das Gespräch weitergeht (Auswahl oben im Fenster) */
@@ -169,6 +178,20 @@ class ChatController extends Controller {
 		foreach ($sichtbar as $a) {
 			$namen[$a['id']] = $a['name'];
 		}
+		$this->antwortenLassen($uid, $chat, $antworter, $platzhalter, $vorher, $namen, $text, $text, $k, $stand);
+		$chat = $this->chats->holen($uid, $id);
+		return new DataResponse(['chat' => $chat ? $this->meta($chat) : null, 'nachrichten' => $this->nachrichten($id)]);
+	}
+
+	/**
+	 * Die Agenten nacheinander antworten lassen (in die Platzhalter).
+	 *
+	 * @param list<array<string, mixed>> $antworter
+	 * @param list<int> $platzhalter
+	 * @param list<array<string, mixed>> $vorher
+	 * @param array<int, string> $namen
+	 */
+	private function antwortenLassen(string $uid, array $chat, array $antworter, array $platzhalter, array $vorher, array $namen, string $text, string $original, ?array $k, ?string $stand): void {
 		$runde = [];   // Antworten dieser Nachricht, für die Agenten, die danach dran sind
 		foreach ($antworter as $i => $a) {
 			try {
@@ -177,7 +200,7 @@ class ChatController extends Controller {
 					$spur = [];
 				} else {
 					$frage = $text . ($k !== null ? $this->dateiBlock($k, false) : '');
-					$ergebnis = $this->lauf->antworten($uid, $a, $this->verlauf($vorher), $namen, $frage, $this->rundenBlock($runde, $namen));
+					$ergebnis = $this->lauf->antworten($uid, $a, $this->verlauf($vorher), $namen, $frage, $this->rundenBlock($runde, $namen), $chat['id'], $platzhalter[$i], $original);
 					[$antwort, $spur] = [$ergebnis['text'], $ergebnis['spur']];
 				}
 				$this->chats->nachrichtSetzen($platzhalter[$i], $antwort, 'fertig', $spur !== [] ? ['werkzeuge' => $spur] : null);
@@ -187,8 +210,108 @@ class ChatController extends Controller {
 				$this->chats->nachrichtSetzen($platzhalter[$i], '', 'fehler');
 			}
 		}
+	}
+
+	/**
+	 * Entscheidung zu einer Anfrage eines Agenten (0.10.0):
+	 * - Recht: 'gespraech' (nur hier), 'immer' (nur eigene Agenten: ändert den Agenten), 'nein'. Bei Erlaubnis macht der Agent sofort mit der
+	 *   ursprünglichen Bitte weiter (neue Antwort, keine neue Nachricht der Person).
+	 * - Änderung: 'uebernehmen' (schreibt die Datei, neue Version) oder 'verwerfen'.
+	 */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: 60, period: 600)]
+	public function anfrage(int $id, int $aid, string $entscheidung): DataResponse {
+		$uid = $this->uid();
+		$chat = $uid === null ? null : $this->chats->holen($uid, $id);
+		$a = $chat === null ? null : $this->anfragen->holen((string)$uid, $id, $aid);
+		if ($uid === null || $chat === null || $a === null) {
+			return new DataResponse(['fehler' => 'nicht_gefunden'], Http::STATUS_NOT_FOUND);
+		}
+		if ($a['status'] !== 'offen') {
+			return new DataResponse(['fehler' => $a['status'] === 'abgelaufen' ? 'abgelaufen' : 'entschieden', 'chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)], Http::STATUS_CONFLICT);
+		}
+		if ($a['art'] === 'aenderung') {
+			if ($entscheidung === 'verwerfen') {
+				$this->anfragen->setzen($aid, 'offen', 'verworfen');
+				$this->aenderungen->vergessen($aid);
+			} elseif ($entscheidung === 'uebernehmen') {
+				$e = $this->aenderungen->anwenden($uid, $aid, $a['inhalt']);
+				if ($e['ergebnis'] === 'ok') {
+					$this->anfragen->setzen($aid, 'offen', 'uebernommen', null, $a['inhalt'] + ['etag_neu' => $e['etag']]);
+				} else {
+					$this->anfragen->setzen($aid, 'offen', $e['ergebnis'] === 'nicht_erlaubt' ? 'abgelehnt' : 'veraltet');
+					$this->aenderungen->vergessen($aid);
+				}
+			} else {
+				return new DataResponse(['fehler' => 'entscheidung'], Http::STATUS_BAD_REQUEST);
+			}
+			$chat = $this->chats->holen($uid, $id);
+			return new DataResponse(['chat' => $chat ? $this->meta($chat) : null, 'nachrichten' => $this->nachrichten($id)]);
+		}
+
+		// Recht
+		if ($entscheidung === 'nein') {
+			$this->anfragen->setzen($aid, 'offen', 'abgelehnt');
+			return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)]);
+		}
+		if (!in_array($entscheidung, ['gespraech', 'immer'], true)) {
+			return new DataResponse(['fehler' => 'entscheidung'], Http::STATUS_BAD_REQUEST);
+		}
+		$sichtbar = $this->agenten->sichtbar($uid);
+		$agent = $this->agenten->fuer($uid, $a['agent'], $sichtbar);
+		$recht = (string)($a['inhalt']['recht'] ?? '');
+		$w = $agent !== null ? $this->agenten->wirksam($agent, $uid, $id) : null;
+		if ($agent === null || $w === null || !in_array($recht, $w['anfragbar'], true)) {
+			$this->anfragen->setzen($aid, 'offen', 'veraltet');
+			return new DataResponse(['fehler' => 'nicht_erlaubt', 'chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)], Http::STATUS_FORBIDDEN);
+		}
+		if ($this->chats->antwortLaeuft($id)) {
+			return new DataResponse(['fehler' => 'laeuft'], Http::STATUS_CONFLICT);
+		}
+		$umfang = 'gespraech';
+		if ($entscheidung === 'immer' && $this->agenten->rechtDauerhaft($uid, $agent['id'], $recht)) {
+			$umfang = 'immer';
+			$agent = $this->agenten->fuer($uid, $agent['id']) ?? $agent;
+		}
+		if (!$this->anfragen->setzen($aid, 'offen', 'erlaubt', $umfang)) {
+			return new DataResponse(['fehler' => 'entschieden'], Http::STATUS_CONFLICT);
+		}
+
+		// Weitermachen: die ursprüngliche Bitte noch einmal, mit dem neuen Recht
+		ignore_user_abort(true);
+		@set_time_limit(60 + 680);
+		$vorher = $this->chats->nachrichten($id);
+		$platzhalter = [$this->chats->nachrichtAnlegen($id, 'assistant', '', 'laeuft', null, $agent['id'])];
+		$this->chats->beruehren($id);
+		$this->chats->agentSetzen($uid, $id, $agent['id']);
+		$namen = [];
+		foreach ($sichtbar as $x) {
+			$namen[$x['id']] = $x['name'];
+		}
+		$original = (string)($a['inhalt']['frage'] ?? '');
+		$text = '[The user allowed the permission "' . $recht . '" just now. Continue with their request from above'
+			. ($original !== '' ? ":\n" . $original : '') . ']';
+		$this->antwortenLassen($uid, $chat, [$agent], $platzhalter, $vorher, $namen, $text, $original, null, null);
 		$chat = $this->chats->holen($uid, $id);
-		return new DataResponse(['chat' => $chat ? $this->meta($chat) : null, 'nachrichten' => $this->chats->nachrichten($id)]);
+		return new DataResponse(['chat' => $chat ? $this->meta($chat) : null, 'nachrichten' => $this->nachrichten($id)]);
+	}
+
+	/** Eine übernommene Änderung zurücknehmen (alter Stand der Datei, solange sie seitdem niemand geändert hat) */
+	#[NoAdminRequired]
+	#[UserRateLimit(limit: 30, period: 600)]
+	public function rueckgaengig(int $id, int $aid): DataResponse {
+		$uid = $this->uid();
+		$chat = $uid === null ? null : $this->chats->holen($uid, $id);
+		$a = $chat === null ? null : $this->anfragen->holen((string)$uid, $id, $aid);
+		if ($uid === null || $chat === null || $a === null || $a['art'] !== 'aenderung' || $a['status'] !== 'uebernommen') {
+			return new DataResponse(['fehler' => 'nicht_gefunden'], Http::STATUS_NOT_FOUND);
+		}
+		$ergebnis = $this->aenderungen->zuruecknehmen($uid, $aid, $a['inhalt']);
+		if ($ergebnis === 'ok') {
+			$this->anfragen->setzen($aid, 'uebernommen', 'rueckgaengig');
+		}
+		return new DataResponse(['ergebnis' => $ergebnis, 'chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)],
+			$ergebnis === 'ok' ? Http::STATUS_OK : Http::STATUS_CONFLICT);
 	}
 
 	/**

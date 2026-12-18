@@ -165,6 +165,143 @@
 .hs-ag-form .hs-ag-gefahr.ist-scharf { background: var(--color-error, #d33); color: #fff; }
 .hs-ag-form .hs-ag-knopf:focus-visible { outline: 2px solid var(--color-primary-element, #0082c9); outline-offset: 2px; }
 
+/* ---------- 0.10.0: Abschnitte, Schritte beim Anlegen, Beispiele, Entwurf, Internet, Zusammenfassung ---------- */
+.hs-ag-form [hidden] { display: none !important; }
+.hs-ag-abschnitt { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hs-ag-form.ist-schritte .hs-ag-abschnitt { animation: hs-ag-rein 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes hs-ag-rein { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.hs-ag-fortschritt { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--color-text-maxcontrast); }
+.hs-ag-punkte { display: flex; gap: 5px; flex: 1; }
+.hs-ag-punkt { flex: 1; height: 4px; border-radius: 999px; background: var(--color-background-dark, rgba(127, 127, 127, 0.2)); transition: background 0.3s ease; }
+.hs-ag-punkt.ist-an { background: var(--color-primary-element, #0082c9); }
+.hs-ag-schritt-zahl { flex: none; }
+.hs-ag-schritt-titel { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; outline: none; }
+.hs-ag-schritt-text { margin-top: -10px; }
+
+.hs-ag-beispiele { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hs-ag-beispiele-titel { font-size: 12.5px; color: var(--color-text-maxcontrast); }
+.hs-ag-form .hs-ag-beispiel,
+.hs-ag-form .hs-ag-entwurf {
+  box-sizing: border-box;
+  min-height: 0;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.45));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-main-text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.hs-ag-form .hs-ag-beispiel:hover, .hs-ag-form .hs-ag-entwurf:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.12)); }
+.hs-ag-form .hs-ag-beispiel:active, .hs-ag-form .hs-ag-entwurf:active { transform: scale(0.95); }
+.hs-ag-form .hs-ag-entwurf { border-color: transparent; background: color-mix(in srgb, var(--color-primary-element, #0082c9) 12%, transparent); color: var(--color-primary-element-text-dark, var(--color-main-text)); }
+.hs-ag-form .hs-ag-entwurf:disabled { opacity: 0.6; cursor: progress; }
+.hs-ag-feldkopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+.hs-ag-legende { display: flex; align-items: center; gap: 6px; }
+.hs-ag-wahlzeile { display: flex; align-items: center; gap: 2px; }
+.hs-ag-wahlzeile > .hs-ag-wahl { flex: 1; min-width: 0; }
+.hs-ag-seiten { padding: 0 8px 0 35px; }
+.hs-ag-form .hs-ag-seiten textarea { min-height: 72px; font-family: var(--font-face-monospace, monospace); font-size: 13px; }
+
+.hs-ag-zusammenfassung { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: var(--color-background-dark, rgba(127, 127, 127, 0.1)); }
+.hs-ag-zus-kopf { display: flex; align-items: center; gap: 12px; }
+.hs-ag-zus-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hs-ag-zus-name span { font-size: 12.5px; color: var(--color-text-maxcontrast); }
+.hs-ag-zus-liste { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+.hs-ag-zus-liste dt { font-weight: 600; text-align: left; }
+.hs-ag-zus-liste dd { margin: 0; color: var(--color-text-maxcontrast); word-break: break-word; }
+
+/* ---------- ?-Knopf und Erklär-Fenster (js/erklaerung.js) ---------- */
+.hs-erk-knopf,
+.hs-ag-form .hs-erk-knopf,
+.hs-chat .hs-erk-knopf {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 4px;
+  padding: 0;
+  border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.5));
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-maxcontrast);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+/* Größere Trefferfläche für Finger, ohne den Knopf größer zu zeichnen */
+.hs-erk-knopf { position: relative; }
+.hs-erk-knopf::after { content: ''; position: absolute; inset: -9px; }
+.hs-erk-knopf:hover, .hs-erk-knopf[aria-expanded=true] { background: var(--color-primary-element, #0082c9); border-color: transparent; color: var(--color-primary-element-text, #fff); }
+.hs-erk-knopf:active { transform: scale(0.9); }
+.hs-erk-knopf:focus-visible { outline: 2px solid var(--color-primary-element, #0082c9); outline-offset: 2px; }
+
+.hs-erk {
+  position: fixed;
+  z-index: 1700;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: var(--color-main-background);
+  color: var(--color-main-text);
+  font-size: 13.5px;
+  line-height: 1.45;
+  box-shadow: 0 18px 50px rgba(20, 30, 70, 0.3), 0 0 0 1px var(--color-border, rgba(127, 127, 127, 0.25));
+  overflow: hidden;
+  transform-origin: top right;
+  animation: hs-erk-auf 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hs-erk.ist-oben { transform-origin: bottom right; }
+@keyframes hs-erk-auf { from { opacity: 0; transform: scale(0.94) translateY(-4px); } to { opacity: 1; transform: none; } }
+.hs-erk [hidden] { display: none !important; }
+.hs-erk-kopf { display: flex; align-items: center; gap: 8px; padding: 12px 10px 6px 16px; flex: none; }
+.hs-erk-titel { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; }
+.hs-erk .hs-erk-zu {
+  display: grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; min-width: 0; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--color-text-maxcontrast); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.hs-erk .hs-erk-zu:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.14)); }
+.hs-erk-inhalt { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 10px; }
+.hs-erk-erklaerung { margin: 0 0 10px; }
+.hs-erk-erklaerung.ist-fehler { color: var(--color-error-text, #c00); }
+.hs-erk-verlauf { display: flex; flex-direction: column; gap: 8px; }
+.hs-erk-nachricht { display: flex; flex-direction: column; gap: 1px; padding: 8px 11px; border-radius: 14px; background: var(--color-background-dark, rgba(127, 127, 127, 0.12)); }
+.hs-erk-user { align-self: flex-end; max-width: 85%; background: color-mix(in srgb, var(--color-primary-element, #0082c9) 16%, transparent); }
+.hs-erk-wer { font-size: 11px; font-weight: 700; color: var(--color-text-maxcontrast); }
+.hs-erk-text { white-space: pre-wrap; word-break: break-word; }
+.hs-erk-nachricht.ist-denkt .hs-erk-text { color: var(--color-text-maxcontrast); }
+.hs-erk-nachricht.ist-fehler .hs-erk-text { color: var(--color-error-text, #c00); }
+.hs-erk-vorschlaege { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.hs-erk .hs-erk-vorschlag {
+  box-sizing: border-box; min-height: 0; margin: 0; padding: 5px 11px; border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.45));
+  border-radius: 999px; background: transparent; color: var(--color-main-text); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer;
+}
+.hs-erk .hs-erk-vorschlag:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.12)); }
+.hs-erk-form { display: flex; gap: 6px; padding: 8px 12px 4px; flex: none; border-top: 1px solid var(--color-border, rgba(127, 127, 127, 0.2)); }
+.hs-erk .hs-erk-feld {
+  flex: 1; min-width: 0; box-sizing: border-box; height: auto; min-height: 0; margin: 0; padding: 7px 12px;
+  border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.5)); border-radius: 999px; background: var(--color-main-background); color: var(--color-main-text); font: inherit;
+}
+.hs-erk .hs-erk-senden {
+  box-sizing: border-box; min-height: 0; margin: 0; padding: 7px 14px; border: 0; border-radius: 999px;
+  background: var(--color-primary-element, #0082c9); color: var(--color-primary-element-text, #fff); font: inherit; font-weight: 600; cursor: pointer;
+}
+.hs-erk .hs-erk-senden:disabled { opacity: 0.55; cursor: progress; }
+.hs-erk-hinweis { padding: 2px 16px 10px; font-size: 11.5px; color: var(--color-text-maxcontrast); flex: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .hs-ag-form .hs-ag-symbolwahl, .hs-ag-form .hs-ag-farbwahl, .hs-ag-form .hs-ag-knopf { transition: none; }
+  .hs-ag-form .hs-ag-symbolwahl, .hs-ag-form .hs-ag-farbwahl, .hs-ag-form .hs-ag-knopf, .hs-ag-form .hs-ag-beispiel, .hs-ag-form .hs-ag-entwurf, .hs-erk-knopf { transition: none; }
+  .hs-ag-form.ist-schritte .hs-ag-abschnitt, .hs-erk { animation: none; }
 }

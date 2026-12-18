@@ -303,6 +303,62 @@ body.hs-chat-ersetzt #notifications { display: none !important; }
 .hs-chat-editor { padding: 2px 14px 14px; }
 .hs-chat-hinweis { margin-top: 14px; padding: 0 10px; font-size: 12px; line-height: 1.4; color: var(--color-text-maxcontrast); }
 
+/* Details eines Agenten (0.10.0) */
+.hs-chat-details { padding: 6px 16px 16px; }
+.hs-chat-details-kopf { display: flex; align-items: center; gap: 14px; padding: 6px 0 4px; }
+.hs-chat-details-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 17px; }
+.hs-chat-details-text { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; }
+.hs-chat-details .hs-chat-abschnitt { padding-left: 0; }
+.hs-chat-details-liste { margin: 0; padding: 0; list-style: none; }
+.hs-chat-details-recht { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--color-border, rgba(127, 127, 127, 0.18)); font-size: 14px; }
+.hs-chat-details-seiten, .hs-chat-details-leer { padding: 7px 0; font-size: 13px; color: var(--color-text-maxcontrast); word-break: break-word; }
+.hs-chat-details .hs-chat-hinweis { padding: 0; }
+.hs-chat .hs-chat-details-los {
+  width: 100%; box-sizing: border-box; min-height: 0; margin: 18px 0 0; padding: 10px 16px; border: 0; border-radius: 999px;
+  background: var(--color-primary-element, #0082c9); color: var(--color-primary-element-text, #fff); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 0.35s var(--hs-chat-feder);
+}
+.hs-chat .hs-chat-details-los:active { transform: scale(0.97); transition-duration: 0.08s; }
+
+/* Anfragen im Gespräch: Rechte und Änderungen an Dateien (0.10.0) */
+.hs-chat-anfrage { display: flex; flex-direction: column; gap: 8px; text-align: left; margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--color-background-dark, rgba(127, 127, 127, 0.1)); box-shadow: inset 0 0 0 1px var(--color-border, rgba(127, 127, 127, 0.2)); font-size: 13.5px; }
+.hs-chat-anfrage.ist-offen { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-primary-element, #0082c9) 55%, transparent); background: color-mix(in srgb, var(--color-primary-element, #0082c9) 7%, var(--color-main-background)); }
+.hs-chat-anfrage-kopf { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.hs-chat-anfrage-kopf svg { flex: none; width: 16px; height: 16px; color: var(--color-text-maxcontrast); }
+.hs-chat-anfrage-titel { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.hs-chat-anfrage-link { flex: none; font-size: 12.5px; color: var(--color-primary-element, #0082c9); text-decoration: underline; }
+.hs-chat-anfrage-rechtname { display: flex; align-items: center; gap: 4px; font-size: 14.5px; }
+.hs-chat-anfrage-grund { margin: 0; color: var(--color-text-maxcontrast); line-height: 1.4; }
+.hs-chat-anfrage-knoepfe { display: flex; flex-wrap: wrap; gap: 6px; }
+.hs-chat .hs-chat-anfrage-knopf {
+  box-sizing: border-box; min-height: 0; margin: 0; padding: 7px 14px; border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.5)); border-radius: 999px;
+  background: var(--color-main-background); color: var(--color-main-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s ease, transform 0.35s var(--hs-chat-feder);
+}
+.hs-chat .hs-chat-anfrage-knopf:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.12)); }
+.hs-chat .hs-chat-anfrage-knopf:active { transform: scale(0.95); transition-duration: 0.08s; }
+.hs-chat .hs-chat-anfrage-knopf.ist-primaer { border-color: transparent; background: var(--color-primary-element, #0082c9); color: var(--color-primary-element-text, #fff); }
+.hs-chat .hs-chat-anfrage-knopf:disabled { opacity: 0.55; cursor: progress; }
+.hs-chat-anfrage-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--color-text-maxcontrast); }
+.hs-chat-anfrage.ist-erlaubt .hs-chat-anfrage-status, .hs-chat-anfrage.ist-uebernommen .hs-chat-anfrage-status { color: var(--color-success-text, #2d7b41); }
+.hs-chat .hs-chat-anfrage-rueck { padding: 4px 11px; font-size: 12px; }
+.hs-chat-anfrage-meldung { margin: 0; font-size: 12.5px; color: var(--color-error-text, #c00); }
+.hs-chat-vorschau { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+.hs-chat-vorschau-zahlen { font-size: 12px; color: var(--color-text-maxcontrast); }
+.hs-chat-diff { border-radius: 10px; background: var(--color-main-background); overflow: hidden; font-family: var(--font-face-monospace, monospace); font-size: 12px; line-height: 1.5; }
+.hs-chat-diff-kopf { padding: 3px 8px; font-family: var(--font-face, sans-serif); font-size: 11.5px; color: var(--color-text-maxcontrast); background: var(--color-background-dark, rgba(127, 127, 127, 0.12)); }
+.hs-chat-diff-zeile { display: flex; gap: 6px; padding: 0 8px; white-space: pre-wrap; word-break: break-word; }
+.hs-chat-diff-zeichen { flex: none; width: 1ch; user-select: none; }
+.hs-chat-diff-zeile.ist-neu { background: color-mix(in srgb, var(--color-success, #2d7b41) 26%, transparent); }
+.hs-chat-diff-zeile.ist-alt { background: color-mix(in srgb, var(--color-error, #d33) 22%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-error, #d33) 50%, transparent); }
+.hs-chat-diff-zeile.ist-gleich { color: var(--color-text-maxcontrast); }
+.hs-chat-ersetzung { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 10px; background: var(--color-main-background); }
+.hs-chat-ersetzung-del, .hs-chat-ersetzung-ins { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.45; }
+.hs-chat-ersetzung-titel { flex: none; width: 4.5em; font-size: 11.5px; font-weight: 600; color: var(--color-text-maxcontrast); }
+.hs-chat-ersetzung-text { min-width: 0; word-break: break-word; }
+.hs-chat-ersetzung del { background: color-mix(in srgb, var(--color-error, #d33) 26%, transparent); border-radius: 3px; }
+.hs-chat-ersetzung ins { background: color-mix(in srgb, var(--color-success, #2d7b41) 30%, transparent); border-radius: 3px; text-decoration: none; }
+
 /* Eingabe */
 .hs-chat-eingabe { position: relative; flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 4px 12px 12px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--color-background-dark, rgba(127, 127, 127, 0.14)); }
 .hs-chat-eingabe textarea {
@@ -389,7 +445,7 @@ body.hs-chat-ersetzt #notifications { display: none !important; }
   .hs-chat { top: var(--header-height, 50px); right: 0; left: 0; bottom: 0; width: auto; border-radius: 20px 20px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hs-chat, .hs-chat-knopf, .hs-chat-ikon, .hs-chat-senden, .hs-chat-chip, .hs-chat-vorschlag, .hs-chat-agentwahl, .hs-chat-agent-neu { transition: none !important; }
+  .hs-chat, .hs-chat-knopf, .hs-chat-ikon, .hs-chat-senden, .hs-chat-chip, .hs-chat-vorschlag, .hs-chat-agentwahl, .hs-chat-agent-neu, .hs-chat-anfrage-knopf, .hs-chat-details-los { transition: none !important; }
   .hs-chat-at { animation: none; }
   .hs-chat-nachricht.hs-chat-neu { animation: none; }
   .hs-chat-punkte span { animation-duration: 2.4s; }

@@ -24,12 +24,19 @@ return [
 		['name' => 'chat#archivieren', 'url' => '/chat/{id}/archiv', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
 		['name' => 'chat#loeschen', 'url' => '/chat/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
 		['name' => 'chat#agentWaehlen', 'url' => '/chat/{id}/agent', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+		// 0.10.0: Anfragen der Agenten (Rechte, Änderungsvorschläge) entscheiden, übernommene Änderung zurücknehmen
+		['name' => 'chat#anfrage', 'url' => '/chat/{id}/anfrage/{aid}', 'verb' => 'POST', 'requirements' => ['id' => '\\d+', 'aid' => '\\d+']],
+		['name' => 'chat#rueckgaengig', 'url' => '/chat/{id}/anfrage/{aid}/rueckgaengig', 'verb' => 'POST', 'requirements' => ['id' => '\\d+', 'aid' => '\\d+']],
 		// Agenten (0.9.0): Liste für das Chat-Fenster, eigene anlegen/ändern/löschen; Verwaltung nur für Administratoren
 		['name' => 'agenten#liste', 'url' => '/agenten', 'verb' => 'GET'],
 		['name' => 'agenten#anlegen', 'url' => '/agenten', 'verb' => 'POST'],
 		['name' => 'agenten#verwaltung', 'url' => '/agenten/verwaltung', 'verb' => 'GET'],
 		['name' => 'agenten#verwaltungSpeichern', 'url' => '/agenten/verwaltung', 'verb' => 'POST'],
 		['name' => 'agenten#pruefen', 'url' => '/agenten/pruefen', 'verb' => 'POST'],
+		// 0.10.0: Erklärungen zu den Rechten (fester Text) und der kleine Erklär-Chat dazu
+		['name' => 'agenten#erklaerungen', 'url' => '/agenten/erklaerungen', 'verb' => 'GET'],
+		['name' => 'agenten#erklaeren', 'url' => '/agenten/erklaeren', 'verb' => 'POST'],
+		['name' => 'agenten#entwurf', 'url' => '/agenten/entwurf', 'verb' => 'POST'],
 		['name' => 'agenten#aendern', 'url' => '/agenten/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
 		['name' => 'agenten#loeschen', 'url' => '/agenten/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
 		['name' => 'store#alle', 'url' => '/store/alle', 'verb' => 'GET'],

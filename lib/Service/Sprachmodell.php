@@ -12,14 +12,20 @@ use Psr\Log\LoggerInterface;
 /**
  * Das Sprachmodell der Agenten (18.12.2026): eine OpenAI-kompatible Schnittstelle, bei uns LiteLLM (der einzige Pförtner vors LLM, mit
  * Budget je Firma). Die Agenten laufen nicht über OpenClaw, sondern direkt hier, damit ihre Werkzeuge mit den Rechten der fragenden
- * Person arbeiten (Werkzeuge.php) und kein Zugang mit vollen Rechten im Spiel ist. Gemessen auf probe: eine einfache Frage 0,9 s direkt,
- * 8,8 s über das Gateway von OpenClaw (großer Systemprompt).
+ * Person arbeiten (Werkzeuge.php) und kein Zugang mit vollen Rechten im Spiel ist (Tempo ist kein Grund: Nachmessung 18.12.2026, Median
+ * 1,4 s direkt, 1,4 bis 2,2 s über das Gateway).
+ *
+ * Grenzen des Schlüssels (18.12.2026): LiteLLM begrenzt den Key je Mandant (Anfragen gleichzeitig und je Minute, litellm_key.sh). Antwortet
+ * es mit 429 (oder 503, Modell beschäftigt), wartet runde() so lange, wie LiteLLM sagt (Retry-After, sonst 2, 4, 8 … s), höchstens 60 s
+ * insgesamt, und versucht es erneut. Erst dann gilt die Antwort als gescheitert. Vorher brach ein Agent beim ersten 429 ab.
  *
  * App-Einstellungen: agenten_url (z. B. http://10.17.12.12:4000/v1), agenten_key (geheim), agenten_modell (Vorgabe qwen4-35b-a3b),
  * agenten_denken ('' = Vorgabe des Modells, sonst low/high/xhigh).
  */
 class Sprachmodell {
 	public const MODELL_VORGABE = 'qwen4-35b-a3b';
+	/** So lange wartet eine Runde insgesamt höchstens auf einen freien Platz (429/503), in Sekunden */
+	private const MAX_WARTEN = 60;
 
 	public function __construct(
 		private IAppConfig $config,
@@ -57,6 +63,15 @@ class Sprachmodell {
 		return in_array($d, ['low', 'medium', 'high', 'xhigh'], true) ? $d : '';
 	}
 
+	/** Wartezeit aus Retry-After (Sekunden), sonst 2, 4, 8, 16 s; immer 1 bis 30 s */
+	private static function warteZeit(string $retryAfter, int $versuch): int {
+		$retryAfter = trim($retryAfter);
+		if ($retryAfter !== '' && ctype_digit($retryAfter)) {
+			return max(1, min(30, (int)$retryAfter));
+		}
+		return min(16, 2 ** $versuch);
+	}
+
 	/** Basis der Schnittstelle mit /v1 (LiteLLM, Ollama, vLLM …) */
 	private static function basis(string $url): string {
 		$url = rtrim($url, '/');
@@ -68,33 +83,65 @@ class Sprachmodell {
 	 *
 	 * @param list<array<string, mixed>> $nachrichten im OpenAI-Format
 	 * @param list<array<string, mixed>> $werkzeuge Werkzeug-Beschreibungen (leer = keine)
+	 * @param ?float $temperatur null = Vorgabe des Modells; niedriger für kurze, sprachtreue Texte (Entwurf, Erklärungen)
 	 * @return array{content: string, tool_calls: list<array{id: string, name: string, arguments: string}>, usage: array<string, mixed>}
 	 * @throws \RuntimeException
 	 */
-	public function runde(array $nachrichten, array $werkzeuge = [], bool $werkzeugeErlaubt = true, int $timeout = 300): array {
+	public function runde(array $nachrichten, array $werkzeuge = [], bool $werkzeugeErlaubt = true, int $timeout = 300, ?string $denken = null, int $maxTokens = 16384, ?float $temperatur = null): array {
 		if (!$this->konfiguriert()) {
 			throw new \RuntimeException('Sprachmodell nicht eingerichtet');
 		}
-		$anfrage = ['model' => $this->modell(), 'messages' => $nachrichten, 'max_tokens' => 16384];
+		$anfrage = ['model' => $this->modell(), 'messages' => $nachrichten, 'max_tokens' => $maxTokens];
 		if ($werkzeuge !== []) {
 			$anfrage['tools'] = $werkzeuge;
 			$anfrage['tool_choice'] = $werkzeugeErlaubt ? 'auto' : 'none';
 		}
-		if ($this->denken() !== '') {
-			$anfrage['reasoning_effort'] = $this->denken();
+		if ($temperatur !== null) {
+			$anfrage['temperature'] = $temperatur;
 		}
-		try {
-			$antwort = $this->clients->newClient()->post(self::basis($this->url()) . '/chat/completions', [
-				'headers' => ['Authorization' => 'Bearer ' . $this->lesen('agenten_key'), 'Content-Type' => 'application/json'],
-				'body' => json_encode($anfrage, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
-				'timeout' => $timeout,
-				'http_errors' => true,
-				// LiteLLM liegt im eigenen Netz: die Adresse trägt der Administrator ein, nicht der Nutzer
-				'nextcloud' => ['allow_local_address' => true],
-			]);
-		} catch (\Throwable $e) {
-			$this->logger->warning('heimstart: Sprachmodell nicht erreichbar: ' . $e->getMessage());
-			throw new \RuntimeException('Sprachmodell nicht erreichbar', 0, $e);
+		$stufe = $denken ?? $this->denken();
+		if ($stufe !== '') {
+			$anfrage['reasoning_effort'] = $stufe;
+		}
+		$koerper = json_encode($anfrage, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+		$gewartet = 0;
+		for ($versuch = 1; ; $versuch++) {
+			try {
+				$antwort = $this->clients->newClient()->post(self::basis($this->url()) . '/chat/completions', [
+					'headers' => ['Authorization' => 'Bearer ' . $this->lesen('agenten_key'), 'Content-Type' => 'application/json'],
+					'body' => $koerper,
+					'timeout' => $timeout,
+					'http_errors' => false,
+					// LiteLLM liegt im eigenen Netz: die Adresse trägt der Administrator ein, nicht der Nutzer
+					'nextcloud' => ['allow_local_address' => true],
+				]);
+			} catch (\Throwable $e) {
+				$this->logger->warning('heimstart: Sprachmodell nicht erreichbar: ' . $e->getMessage());
+				throw new \RuntimeException('Sprachmodell nicht erreichbar', 0, $e);
+			}
+			$code = $antwort->getStatusCode();
+			if ($code === 429 || $code === 503) {
+				$warten = self::warteZeit((string)$antwort->getHeader('Retry-After'), $versuch);
+				if ($gewartet + $warten <= self::MAX_WARTEN) {
+					$this->logger->info('heimstart: Sprachmodell meldet ' . $code . ', warte ' . $warten . ' s (Versuch ' . $versuch . ')');
+					sleep($warten);
+					$gewartet += $warten;
+					continue;
+				}
+				$this->logger->warning('heimstart: Sprachmodell meldet nach ' . $gewartet . ' s Warten noch immer ' . $code);
+				throw new \RuntimeException('Sprachmodell ausgelastet (' . $code . ')');
+			}
+			if ($code === 400 && $denken !== null && isset($anfrage['reasoning_effort'])) {
+				// Ein Modell ohne Denkstufen lehnt die eigene Vorgabe ab (z. B. 'low' für den Erklär-Chat): ohne sie noch einmal
+				unset($anfrage['reasoning_effort']);
+				$koerper = json_encode($anfrage, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+				continue;
+			}
+			if ($code < 200 || $code >= 300) {
+				$this->logger->warning('heimstart: Sprachmodell antwortet ' . $code . ': ' . mb_substr((string)$antwort->getBody(), 0, 300));
+				throw new \RuntimeException('Sprachmodell antwortet ' . $code);
+			}
+			break;
 		}
 		$daten = json_decode((string)$antwort->getBody(), true);
 		$nachricht = $daten['choices'][0]['message'] ?? null;
