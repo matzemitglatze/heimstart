@@ -8,6 +8,7 @@ use OCA\Heimstart\AppInfo\Application;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
+use OCP\IConfig;
 use OCP\IDBConnection;
 use OCP\IGroupManager;
 use OCP\IUserManager;
@@ -28,6 +29,9 @@ use OCP\IUserManager;
  * agenten_streng (seit 0.10.1: strenger Schutz, 'alle' (Vorgabe: bei Agenten mit dem ganzen Internet), 'immer' (auch bei bestimmten Seiten)
  * oder 'aus'; siehe strengFuer).
  *
+ * Seit 0.12.0 (19.12.2026): Agenten aus Vorlagen erscheinen in der Sprache des Kontos (Vorlagen::uebersetzen), und jedes Konto kann
+ * allen Agenten den Zugriff auf seine Dokumente verbieten (Nutzer-Einstellung heimstart/dokumente = '0'; Vorgabe: erlaubt).
+ *
  * Internet je Agent (0.10.0): 'aus', 'liste' (nur die Seiten in „seiten“) oder 'alle' (suchen und öffentliche Seiten lesen). Schreiben im
  * Internet (Formulare, Bestellungen, Anmelden) gibt es bewusst nicht, siehe Netz.php.
  */
@@ -41,6 +45,10 @@ class Agenten {
 	public const MAX_ANTWORTER = 3;
 	public const INTERNET = ['aus' => 0, 'liste' => 1, 'alle' => 2];
 	public const STRENG = ['alle', 'immer', 'aus'];
+	/** Werkzeug-Gruppen, die an Dokumente gehen: Verbietet ein Konto den Zugriff, fallen sie für alle Agenten weg (0.12.0) */
+	public const DOKUMENTE = ['dateien_lesen', 'dateien_anlegen', 'dateien_aendern', 'wissen'];
+	/** Name des Assistenten, wenn er nur die Rolle ist (Vorgabe „Assistent“): je Sprache */
+	private const ROLLE = ['de' => 'Assistent', 'en' => 'Assistant', 'es' => 'Asistente', 'fr' => 'Assistant'];
 
 	public function __construct(
 		private IDBConnection $db,
@@ -48,6 +56,7 @@ class Agenten {
 		private IGroupManager $gruppen,
 		private IUserManager $nutzer,
 		private IAppConfig $config,
+		private IConfig $nutzerConfig,
 		private Assistent $assistent,
 		private Sprachmodell $modell,
 		private Anfragen $anfragen,
@@ -101,6 +110,25 @@ class Agenten {
 		return array_values(array_intersect($alle, array_filter(array_map('trim', explode(',', $wert)))));
 	}
 
+	/** Dürfen Agenten an die Dokumente dieses Kontos (lesen, anlegen, Änderungen vorschlagen, Wissen)? Vorgabe: ja */
+	public function dokumenteErlaubt(string $uid): bool {
+		return $this->nutzerConfig->getUserValue($uid, Application::APP_ID, 'dokumente', '1') !== '0';
+	}
+
+	public function dokumenteSetzen(string $uid, bool $erlaubt): void {
+		if ($erlaubt) {
+			$this->nutzerConfig->deleteUserValue($uid, Application::APP_ID, 'dokumente');
+		} else {
+			$this->nutzerConfig->setUserValue($uid, Application::APP_ID, 'dokumente', '0');
+		}
+	}
+
+	/** Sprache des Kontos (zwei Buchstaben), sonst die Vorgabe der Cloud */
+	public function sprache(string $uid): string {
+		$l = $this->nutzerConfig->getUserValue($uid, 'core', 'lang', '') ?: (string)$this->nutzerConfig->getSystemValue('default_language', 'de');
+		return strtolower(substr($l !== '' ? $l : 'de', 0, 2));
+	}
+
 	public function istAdmin(string $uid): bool {
 		return $this->gruppen->isAdmin($uid);
 	}
@@ -125,6 +153,7 @@ class Agenten {
 			'farbe' => (string)($z['farbe'] ?? 'blau'),
 			'beschreibung' => (string)($z['beschreibung'] ?? ''),
 			'anweisung' => (string)($z['anweisung'] ?? ''),
+			'vorlage' => (string)($z['vorlage'] ?? ''),
 			'werkzeuge' => array_values(array_filter(explode(',', (string)($z['werkzeuge'] ?? '')))),
 			'freigabe' => [
 				'alle' => is_array($freigabe) && !empty($freigabe['alle']),
@@ -151,7 +180,7 @@ class Agenten {
 			// Vorgabe
 		}
 		return ['id' => self::ASSISTENT, 'besitzer' => '', 'vorgefertigt' => true, 'name' => $name, 'symbol' => '', 'farbe' => 'assistent',
-			'beschreibung' => '', 'anweisung' => '', 'werkzeuge' => [], 'freigabe' => ['alle' => true, 'gruppen' => []], 'motor' => 'openclaw',
+			'beschreibung' => '', 'anweisung' => '', 'vorlage' => '', 'werkzeuge' => [], 'freigabe' => ['alle' => true, 'gruppen' => []], 'motor' => 'openclaw',
 			'ziel' => '', 'internet' => 'aus', 'seiten' => [], 'erstellt' => 0, 'geaendert' => 0];
 	}
 
@@ -193,9 +222,14 @@ class Agenten {
 	 */
 	public function sichtbar(string $uid): array {
 		$meine = $this->gruppenVon($uid);
+		$sprache = $this->sprache($uid);
 		$liste = [[], [], [], []];
 		$assistent = $this->assistent();
 		if ($assistent !== null) {
+			// Heißt er nur „Assistent“ (die Rolle), dann in der Sprache des Kontos; ein echter Name bleibt
+			if (in_array(mb_strtolower($assistent['name']), array_map('mb_strtolower', self::ROLLE), true)) {
+				$assistent['name'] = self::ROLLE[$sprache] ?? $assistent['name'];
+			}
 			$liste[0][] = $assistent + ['eigen' => false, 'von' => ''];
 		}
 		foreach ($this->zeilen() as $a) {
@@ -205,7 +239,7 @@ class Agenten {
 			$fuerMich = $a['freigabe']['alle'] || array_intersect($meine, $a['freigabe']['gruppen']) !== [];
 			if ($a['vorgefertigt']) {
 				if ($fuerMich) {
-					$liste[1][] = $a + ['eigen' => false, 'von' => ''];
+					$liste[1][] = Vorlagen::uebersetzen($a, $sprache) + ['eigen' => false, 'von' => ''];
 				}
 			} elseif ($a['besitzer'] === $uid) {
 				$liste[2][] = $a + ['eigen' => true, 'von' => ''];
@@ -273,12 +307,15 @@ class Agenten {
 		$fremd = !$agent['vorgefertigt'] && $agent['besitzer'] !== $uid;
 		$max = $this->internetFuerEigene();
 		$gruppen = $this->wirksameWerkzeuge($agent, $uid);
+		// Hat die Person den Zugriff auf ihre Dokumente verboten, gibt es dafür weder Werkzeuge noch Anfragen (0.12.0)
+		$ohne = $this->dokumenteErlaubt($uid) ? [] : self::DOKUMENTE;
+		$gruppen = array_values(array_diff($gruppen, $ohne));
 		$internet = $agent['vorgefertigt'] ? $agent['internet'] : self::kleinere($agent['internet'], $max);
 		$seiten = $agent['seiten'];
 		if ($internet === 'liste' && $seiten === []) {
 			$internet = 'aus';
 		}
-		$fuerAnfragen = array_values(array_diff($this->werkzeugeFuerEigene(), $fremd ? Werkzeuge::SCHREIBEND : []));
+		$fuerAnfragen = array_values(array_diff($this->werkzeugeFuerEigene(), $fremd ? Werkzeuge::SCHREIBEND : [], $ohne));
 		if ($chatId !== null && $chatId > 0) {
 			foreach ($this->anfragen->erlaubteRechte($chatId, (int)$agent['id']) as $r) {
 				if ($r === 'internet') {
@@ -334,7 +371,13 @@ class Agenten {
 	 * @return list<int>
 	 */
 	public static function erwaehnungen(string $text, array $sichtbar): array {
-		$namen = array_map(static fn (array $a): array => [$a['id'], mb_strtolower($a['name'])], $sichtbar);
+		$namen = [];
+		foreach ($sichtbar as $a) {
+			$namen[] = [$a['id'], mb_strtolower($a['name'])];
+			if (($a['alias'] ?? '') !== '') {
+				$namen[] = [$a['id'], mb_strtolower($a['alias'])];   // gespeicherter Name eines übersetzten Agenten (0.12.0)
+			}
+		}
 		usort($namen, static fn (array $x, array $y): int => mb_strlen($y[1]) <=> mb_strlen($x[1]));   // längster Name zuerst
 		$gefunden = [];
 		$klein = mb_strtolower($text);
@@ -513,10 +556,11 @@ class Agenten {
 			return 0;
 		}
 		$namen = array_map(static fn (array $a): string => mb_strtolower($a['name']), $da);
+		$vorlagen = array_filter(array_map(static fn (array $a): string => $a['vorlage'], $da));
 		$jetzt = $this->zeit->getTime();
 		$n = 0;
 		foreach (Vorlagen::fuer($sprache) as $v) {
-			if (in_array(mb_strtolower($v['name']), $namen, true)) {
+			if (in_array(mb_strtolower($v['name']), $namen, true) || in_array($v['vorlage'], $vorlagen, true)) {
 				continue;
 			}
 			$qb = $this->db->getQueryBuilder();
@@ -528,6 +572,7 @@ class Agenten {
 				'farbe' => $qb->createNamedParameter($v['farbe']),
 				'beschreibung' => $qb->createNamedParameter($v['beschreibung']),
 				'anweisung' => $qb->createNamedParameter($v['anweisung']),
+				'vorlage' => $qb->createNamedParameter($v['vorlage']),
 				'werkzeuge' => $qb->createNamedParameter(implode(',', $v['werkzeuge'])),
 				'freigabe' => $qb->createNamedParameter(json_encode(['alle' => true, 'gruppen' => []])),
 				'motor' => $qb->createNamedParameter('nextcloud'),

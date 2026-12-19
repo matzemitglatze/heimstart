@@ -7,6 +7,8 @@ namespace OCA\Heimstart\Service;
 use OCA\Heimstart\AppInfo\Application;
 use OCP\Http\Client\IClientService;
 use OCP\IAppConfig;
+use OCP\IConfig;
+use OCP\Security\ICrypto;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -21,6 +23,11 @@ use Psr\Log\LoggerInterface;
  *
  * App-Einstellungen: agenten_url (z. B. http://10.17.12.12:4000/v1), agenten_key (geheim), agenten_modell (Vorgabe qwen4-35b-a3b),
  * agenten_denken ('' = Vorgabe des Modells, sonst low/high/xhigh).
+ *
+ * Eigener Schlüssel je Konto (0.12.0, 19.12.2026, Matthias: „Es wäre praktisch, wenn sie in lightmeup einen eigenen Api-Token hätte“):
+ * Hat ein Konto einen eigenen LiteLLM-Key (Nutzer-Einstellung heimstart/llm_key, mit dem Schlüssel der Nextcloud verschlüsselt; eingetragen
+ * mit `occ heimstart:konto-schluessel`), laufen seine Agenten, Erklärungen und Aufgaben damit. So zeigt LiteLLM den Verbrauch je Person
+ * und kann sie einzeln begrenzen oder sperren. Ohne eigenen Schlüssel gilt agenten_key.
  */
 class Sprachmodell {
 	public const MODELL_VORGABE = 'qwen4-35b-a3b';
@@ -31,7 +38,34 @@ class Sprachmodell {
 		private IAppConfig $config,
 		private IClientService $clients,
 		private LoggerInterface $logger,
+		private IConfig $nutzerConfig,
+		private ICrypto $crypto,
 	) {
+	}
+
+	/** Eigener Schlüssel des Kontos, sonst '' (auch wenn er sich nicht entschlüsseln lässt, etwa nach einem neuen secret) */
+	public function kontoKey(?string $uid): string {
+		if ($uid === null || $uid === '') {
+			return '';
+		}
+		$roh = $this->nutzerConfig->getUserValue($uid, Application::APP_ID, 'llm_key', '');
+		if ($roh === '') {
+			return '';
+		}
+		try {
+			return trim($this->crypto->decrypt($roh));
+		} catch (\Throwable $e) {
+			$this->logger->warning('heimstart: eigener Schlüssel von ' . $uid . ' lässt sich nicht entschlüsseln, nehme den der Cloud');
+			return '';
+		}
+	}
+
+	public function kontoKeySetzen(string $uid, string $key): void {
+		$this->nutzerConfig->setUserValue($uid, Application::APP_ID, 'llm_key', $this->crypto->encrypt($key));
+	}
+
+	public function kontoKeyLoeschen(string $uid): void {
+		$this->nutzerConfig->deleteUserValue($uid, Application::APP_ID, 'llm_key');
 	}
 
 	private function lesen(string $schluessel, string $vorgabe = ''): string {
@@ -84,13 +118,15 @@ class Sprachmodell {
 	 * @param list<array<string, mixed>> $nachrichten im OpenAI-Format
 	 * @param list<array<string, mixed>> $werkzeuge Werkzeug-Beschreibungen (leer = keine)
 	 * @param ?float $temperatur null = Vorgabe des Modells; niedriger für kurze, sprachtreue Texte (Entwurf, Erklärungen)
+	 * @param ?string $konto für wen die Anfrage läuft: dessen eigener Schlüssel, wenn er einen hat (0.12.0)
 	 * @return array{content: string, tool_calls: list<array{id: string, name: string, arguments: string}>, usage: array<string, mixed>}
 	 * @throws \RuntimeException
 	 */
-	public function runde(array $nachrichten, array $werkzeuge = [], bool $werkzeugeErlaubt = true, int $timeout = 300, ?string $denken = null, int $maxTokens = 16384, ?float $temperatur = null): array {
+	public function runde(array $nachrichten, array $werkzeuge = [], bool $werkzeugeErlaubt = true, int $timeout = 300, ?string $denken = null, int $maxTokens = 16384, ?float $temperatur = null, ?string $konto = null): array {
 		if (!$this->konfiguriert()) {
 			throw new \RuntimeException('Sprachmodell nicht eingerichtet');
 		}
+		$key = $this->kontoKey($konto) ?: $this->lesen('agenten_key');
 		$anfrage = ['model' => $this->modell(), 'messages' => $nachrichten, 'max_tokens' => $maxTokens];
 		if ($werkzeuge !== []) {
 			$anfrage['tools'] = $werkzeuge;
@@ -108,7 +144,7 @@ class Sprachmodell {
 		for ($versuch = 1; ; $versuch++) {
 			try {
 				$antwort = $this->clients->newClient()->post(self::basis($this->url()) . '/chat/completions', [
-					'headers' => ['Authorization' => 'Bearer ' . $this->lesen('agenten_key'), 'Content-Type' => 'application/json'],
+					'headers' => ['Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json'],
 					'body' => $koerper,
 					'timeout' => $timeout,
 					'http_errors' => false,

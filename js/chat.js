@@ -170,6 +170,18 @@
 			mehr: 'Voir tout le texte', weniger: 'Voir moins' }
 	};
 	Object.keys(TEXTE_AUFGABEN).forEach(function (l) { Object.keys(TEXTE_AUFGABEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AUFGABEN[l][k]; }); });
+	// Neu in 0.12.0: Schalter „Zugriff auf meine Dokumente“ in der Auswahl der Agenten (Vorgabe an)
+	var TEXTE_DOKUMENTE = {
+		de: { dok_titel: 'Zugriff auf meine Dokumente', dok_an: 'Agenten dürfen deine Dateien lesen und Änderungen vorschlagen. Jede Änderung bestätigst du.',
+			dok_aus: 'Kein Agent liest oder ändert deine Dateien.', dok_fehler: 'Das ging nicht. Bitte gleich noch einmal versuchen.' },
+		en: { dok_titel: 'Access to my documents', dok_an: 'Agents may read your files and suggest changes. You confirm every change.',
+			dok_aus: 'No agent reads or changes your files.', dok_fehler: 'That did not work. Please try again in a moment.' },
+		es: { dok_titel: 'Acceso a mis documentos', dok_an: 'Los agentes pueden leer tus archivos y proponer cambios. Tú confirmas cada cambio.',
+			dok_aus: 'Ningún agente lee ni cambia tus archivos.', dok_fehler: 'No funcionó. Vuelve a intentarlo en un momento.' },
+		fr: { dok_titel: 'Accès à mes documents', dok_an: 'Les agents peuvent lire tes fichiers et proposer des modifications. Tu confirmes chaque modification.',
+			dok_aus: 'Aucun agent ne lit ni ne modifie tes fichiers.', dok_fehler: "Cela n'a pas marché. Réessaie dans un instant." }
+	};
+	Object.keys(TEXTE_DOKUMENTE).forEach(function (l) { Object.keys(TEXTE_DOKUMENTE[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_DOKUMENTE[l][k]; }); });
 	// Heißt der Assistent nur so (Vorgabe der Mandanten), braucht der Satz einen Artikel („Schreib dem Assistenten …“); ein Name bleibt
 	var TEXTE_ROLLE = {
 		de: { schreib: 'Schreib dem Assistenten …', denkt: 'Der Assistent denkt nach …', arbeitet: 'Der Assistent arbeitet daran … das kann eine Weile dauern' },
@@ -179,6 +191,8 @@
 	};
 	var SPRACHE = String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase();
 	var ROLLE = /^(assistent|assistant|asistente)$/i.test(NAME);
+	// Ist der Name nur die Rolle, steht er in der Sprache des Kontos (0.12.0: eine Spanierin sah „Assistent“)
+	if (ROLLE) { NAME = (TEXTE[SPRACHE] || TEXTE.de).chat; }
 	function t(k) {
 		var rolle = ROLLE && (TEXTE_ROLLE[SPRACHE] || TEXTE_ROLLE.de)[k];
 		if (rolle) { return rolle; }
@@ -335,7 +349,8 @@
 	var offen = false, ansicht = 'chat';
 	var aktuell = { id: null, titel: '', nachrichten: [], agent: null };   // das gezeigte Gespräch (id null: neu, noch nicht angelegt)
 	// Agenten (GET /agenten): Liste, Vorgabe, was das Konto darf. gewaehlt: Agent für das nächste neue Gespräch
-	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '', admin: false, internet: 'aus', suche: false, aufgaben: 0 };
+	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '', admin: false, internet: 'aus', suche: false, aufgaben: 0,
+		dokumente: ZUSTAND.dokumente !== false };
 	var gewaehlt = parseInt(lies('hsChatAgent') || '', 10);
 	if (isNaN(gewaehlt)) { gewaehlt = null; }
 	var bearbeitet = null;                                    // Agent im Formular (null: neu)
@@ -343,7 +358,7 @@
 	var wartet = false;                                       // eine Antwort ist unterwegs
 	var abfrage = null;                                       // Zeitgeber der Abfrage, solange eine Antwort aussteht
 	var datei = null;                                         // die offene Datei { id, name, pfad } oder null
-	var dateiId = 0, kontextAus = false;                      // gemeldete Datei-ID aus der Adresse; Kontext vom Nutzer abgeschaltet
+	var dateiId = 0, kontextAus = !AG.dokumente;                     // gemeldete Datei-ID aus der Adresse; Kontext vom Nutzer abgeschaltet
 	var dateiInfos = {};                                      // id -> Angaben (Zwischenspeicher)
 
 	// ---------- Kopfleiste: das Symbol ersetzt die Glocke ----------
@@ -701,7 +716,8 @@
 		var id = dateiIdAusAdresse();
 		if (id === dateiId) { return; }
 		dateiId = id;
-		kontextAus = false;
+		// Hat die Person den Zugriff auf ihre Dokumente verboten, beginnt auch der Kontext aus (antippen schaltet ihn für diese Datei ein)
+		kontextAus = !AG.dokumente;
 		if (!id) { datei = null; zeichneKontext(); if (!aktuell.nachrichten.length) { zeichneVerlauf(); } return; }
 		if (dateiInfos[id] !== undefined) { datei = dateiInfos[id]; zeichneKontext(); if (!aktuell.nachrichten.length) { zeichneVerlauf(); } return; }
 		api('GET', '/chat/kontext?datei=' + id).then(function (r) {
@@ -910,6 +926,7 @@
 				AG.liste = d.agenten; AG.standard = d.standard; AG.darfAnlegen = !!d.darfAnlegen; AG.darfTeilen = !!d.darfTeilen;
 				AG.werkzeuge = d.werkzeuge || []; AG.gruppen = d.gruppen || []; AG.ordner = d.ordner || '';
 				AG.admin = !!d.admin; AG.internet = d.internet || 'aus'; AG.suche = !!d.suche; AG.aufgaben = d.aufgaben || 0;
+				AG.dokumente = d.dokumente !== false;
 				AG.geladen = true;
 				if (gewaehlt !== null && !agentVon(gewaehlt)) { gewaehlt = null; spei('hsChatAgent', null); }
 			}
@@ -1025,7 +1042,43 @@
 			neu.addEventListener('click', function () { editorOeffnen(null); });
 			agentenBox.appendChild(neu);
 		}
+		if (AG.liste.some(function (a) { return a.motor === 'nextcloud'; })) { agentenBox.appendChild(dokumenteSchalter()); }
 		if (AG.liste.length > 1) { agentenBox.appendChild(el('div', 'hs-chat-hinweis', t('at_hinweis'))); }
+	}
+	// Zugriff aller Agenten auf die eigenen Dokumente (0.12.0, Matthias: „automatisch Zugriff, außer man verbietet ihn“)
+	function dokumenteSchalter() {
+		var zeile = el('div', 'hs-chat-dokumente' + (AG.dokumente ? ' ist-an' : ''));
+		var schalter = el('label', 'hs-chat-dokumente-schalter');
+		var box = el('input');
+		box.type = 'checkbox';
+		box.setAttribute('role', 'switch');
+		box.checked = AG.dokumente;
+		var text = el('span', 'hs-chat-agent-text');
+		text.appendChild(el('span', 'hs-chat-agent-name', t('dok_titel')));
+		var info = el('span', 'hs-chat-agent-info', AG.dokumente ? t('dok_an') : t('dok_aus'));
+		text.appendChild(info);
+		schalter.appendChild(svg(PFADE.datei));
+		schalter.appendChild(text);
+		schalter.appendChild(box);
+		schalter.appendChild(el('span', 'hs-chat-dokumente-spur'));
+		box.addEventListener('change', function () {
+			var an = box.checked;
+			box.disabled = true;
+			api('POST', '/agenten/dokumente', { an: an }).then(function (r) {
+				if (r.status !== 200 || !r.daten) { throw new Error('dokumente'); }
+				AG.dokumente = r.daten.dokumente !== false;
+				kontextAus = !AG.dokumente;
+				zeichneKontext();
+				return agentenLaden(true);
+			}).catch(function () {
+				box.checked = AG.dokumente;
+				info.textContent = t('dok_fehler');
+			}).then(function () { box.disabled = false; });
+		});
+		zeile.appendChild(schalter);
+		var h = window.HeimstartErklaerung ? window.HeimstartErklaerung.knopf('dokumente', t('dok_titel')) : null;
+		if (h) { zeile.appendChild(h); }
+		return zeile;
 	}
 	// Wählt man im laufenden Gespräch einen anderen Agenten, antwortet ab jetzt er; ein neues Gespräch beginnt mit ihm
 	function agentWaehlen(a) {
@@ -1438,6 +1491,23 @@
 		}
 		return false;
 	}
+
+	// Für die Chat-Leiste der Startseite (kichat.js, 0.12.0): Gibt es kein Talk-Gespräch mit dem Assistenten, schickt sie Fragen hierher.
+	// Jede Frage beginnt ein neues Gespräch mit dem gewählten Agenten (oder der Vorgabe) und öffnet das Fenster.
+	window.hsKiChat = {
+		frage: function (text) {
+			text = String(text || '').trim();
+			if (!text) { return; }
+			bauen();
+			agentenLaden().then(function () {
+				if (wartet) { oeffnen(true); fehlerZeigen(t('laeuft')); return; }
+				neuesGespraech();
+				oeffnen(true, false);
+				ansichtWechseln('chat');
+				senden(text);
+			});
+		}
+	};
 
 	// ---------- Start ----------
 	function start() {

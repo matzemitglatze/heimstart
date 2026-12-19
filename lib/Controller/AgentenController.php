@@ -101,7 +101,7 @@ class AgentenController extends Controller {
 			return new DataResponse(['fehler' => 'nicht_eingerichtet'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 		try {
-			$antwort = $this->erklaerungen->erklaeren($thema, $frage, array_values(array_filter($verlauf, 'is_array')), $this->sprache($uid, $sprache), $this->werkzeuge->ordnerName($uid));
+			$antwort = $this->erklaerungen->erklaeren($thema, $frage, array_values(array_filter($verlauf, 'is_array')), $this->sprache($uid, $sprache), $this->werkzeuge->ordnerName($uid), $uid);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['fehler' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
@@ -124,7 +124,7 @@ class AgentenController extends Controller {
 			return new DataResponse(['fehler' => 'nicht_eingerichtet'], Http::STATUS_SERVICE_UNAVAILABLE);
 		}
 		try {
-			$text = $this->erklaerungen->entwurf($name, $beschreibung, $anweisung, array_values(array_filter($rechte, 'is_string')), $this->sprache($uid, $sprache));
+			$text = $this->erklaerungen->entwurf($name, $beschreibung, $anweisung, array_values(array_filter($rechte, 'is_string')), $this->sprache($uid, $sprache), $uid);
 		} catch (\InvalidArgumentException $e) {
 			return new DataResponse(['fehler' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (\Throwable $e) {
@@ -145,6 +145,19 @@ class AgentenController extends Controller {
 		}
 		usort($liste, static fn (array $x, array $y): int => strcasecmp($x['name'], $y['name']));
 		return $liste;
+	}
+
+	/**
+	 * Zugriff aller Agenten auf die Dokumente dieses Kontos erlauben oder verbieten (0.12.0). Vorgabe: erlaubt. Gilt nur für das eigene Konto.
+	 */
+	#[NoAdminRequired]
+	public function dokumente(bool $an = true): DataResponse {
+		$uid = $this->uid();
+		if ($uid === null) {
+			return new DataResponse(['fehler' => 'nicht_angemeldet'], Http::STATUS_UNAUTHORIZED);
+		}
+		$this->agenten->dokumenteSetzen($uid, $an);
+		return new DataResponse(['dokumente' => $this->agenten->dokumenteErlaubt($uid)]);
 	}
 
 	/** Alles, was das Chat-Fenster über die Agenten wissen muss */
@@ -168,6 +181,7 @@ class AgentenController extends Controller {
 			'internet' => $this->agenten->internetFuerEigene(),
 			'suche' => $this->netz->sucheVerfuegbar(),
 			'aufgaben' => $this->aufgaben->max(),
+			'dokumente' => $this->agenten->dokumenteErlaubt($uid),
 		]);
 	}
 

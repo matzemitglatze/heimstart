@@ -52,7 +52,7 @@ class Erklaerungen {
 	 * @param list<array{rolle: string, text: string}> $verlauf bisherige Fragen und Antworten im Fenster
 	 * @throws \RuntimeException
 	 */
-	public function erklaeren(string $thema, string $frage, array $verlauf, string $sprache, string $ordner): string {
+	public function erklaeren(string $thema, string $frage, array $verlauf, string $sprache, string $ordner, ?string $konto = null): string {
 		$alle = $this->alle($sprache);
 		if (!isset($alle[$thema])) {
 			throw new \InvalidArgumentException('thema');
@@ -82,7 +82,7 @@ class Erklaerungen {
 			}
 		}
 		$nachrichten[] = ['role' => 'user', 'content' => $frage];
-		$antwort = $this->modell->runde($nachrichten, [], false, 90, 'low', 3000, 0.3);
+		$antwort = $this->modell->runde($nachrichten, [], false, 90, 'low', 3000, 0.3, $konto);
 		if ($antwort['content'] === '') {
 			throw new \RuntimeException('Leere Antwort');
 		}
@@ -94,7 +94,7 @@ class Erklaerungen {
 	 *
 	 * @param list<string> $rechte Namen der gewählten Rechte (in der Sprache der Oberfläche)
 	 */
-	public function entwurf(string $name, string $beschreibung, string $anfang, array $rechte, string $sprache): string {
+	public function entwurf(string $name, string $beschreibung, string $anfang, array $rechte, string $sprache, ?string $konto = null): string {
 		$name = trim(mb_substr($name, 0, 40));
 		$beschreibung = trim(mb_substr($beschreibung, 0, 200));
 		$anfang = trim(mb_substr($anfang, 0, 2000));
@@ -113,7 +113,7 @@ class Erklaerungen {
 		$angaben = "Name: " . ($name !== '' ? $name : '-') . "\nDescription: " . ($beschreibung !== '' ? $beschreibung : '-')
 			. "\nPermissions: " . ($rechte ? implode(', ', array_slice(array_map(fn ($r) => mb_substr((string)$r, 0, 80), $rechte), 0, 12)) : 'none')
 			. ($anfang !== '' ? "\nDraft instructions:\n" . $anfang : '');
-		$antwort = $this->modell->runde([['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $angaben]], [], false, 90, 'low', 3000, 0.3);
+		$antwort = $this->modell->runde([['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $angaben]], [], false, 90, 'low', 3000, 0.3, $konto);
 		$text = trim((string)$antwort['content']);
 		if ($text === '') {
 			throw new \RuntimeException('Leere Antwort');

@@ -5,26 +5,80 @@ declare(strict_types=1);
 namespace OCA\Heimstart\Service;
 
 /**
- * Vorgefertigte Agenten für den Anfang (18.12.2026), in der Sprache der Cloud. Legt `occ heimstart:agenten-vorlagen` an
- * (theme.sh beim Einrichten), für alle Konten freigegeben. Der Administrator ändert oder löscht sie danach auf der Verwaltungsseite.
+ * Vorgefertigte Agenten für den Anfang (18.12.2026). Legt `occ heimstart:agenten-vorlagen` an (theme.sh beim Einrichten), für alle
+ * Konten freigegeben. Der Administrator ändert oder löscht sie danach auf der Verwaltungsseite.
+ *
+ * Seit 0.12.0 (19.12.2026, Matthias: „Im Assistent werden die Agenten auf Deutsch angezeigt“): Jeder Agent aus einer Vorlage merkt
+ * sich ihren Schlüssel (Spalte `vorlage`). Gezeigt werden Name, Beschreibung und Anweisung dann in der Sprache des Kontos, solange
+ * der Administrator das Feld nicht geändert hat (es gleicht noch der Vorlage in irgendeiner Sprache). Ein geändertes Feld bleibt,
+ * wie er es geschrieben hat.
+ *
+ * Ebenfalls seit 0.12.0 (Matthias: „automatisch Zugriff auf Dokumente, außer man verbietet ihm den Zugriff“): Jede Vorlage darf
+ * Dateien lesen und Änderungen vorschlagen (DOKUMENTE). Jede Änderung muss die Person im Chat bestätigen; verbieten kann sie den
+ * Zugriff für alle Agenten im Chat-Fenster (Agenten::dokumenteErlaubt).
  */
 class Vorlagen {
-	/** @return list<array{name: string, symbol: string, farbe: string, beschreibung: string, anweisung: string, werkzeuge: list<string>}> */
+	public const SCHLUESSEL = ['schreibhilfe', 'terminplaner', 'wissen', 'uebersetzer'];
+	/** Was jede Vorlage mit Dokumenten darf: lesen und Änderungen vorschlagen */
+	public const DOKUMENTE = ['dateien_lesen', 'dateien_aendern'];
+
+	/** @return list<array{vorlage: string, name: string, symbol: string, farbe: string, beschreibung: string, anweisung: string, werkzeuge: list<string>}> */
 	public static function fuer(string $sprache): array {
 		$t = self::TEXTE[$sprache] ?? self::TEXTE['de'];
 		$werkzeuge = [
-			['dateien_lesen', 'dateien_anlegen'],
+			['dateien_anlegen'],
 			['termine_lesen', 'termine_anlegen', 'kontakte_lesen'],
-			['wissen', 'dateien_lesen'],
-			['dateien_lesen'],
+			['wissen'],
+			['dateien_anlegen'],
 		];
 		$aussehen = [['✍️', 'blau'], ['📅', 'gruen'], ['🔎', 'lila'], ['🌍', 'orange']];
 		$liste = [];
 		foreach ($t as $i => [$name, $beschreibung, $anweisung]) {
-			$liste[] = ['name' => $name, 'symbol' => $aussehen[$i][0], 'farbe' => $aussehen[$i][1], 'beschreibung' => $beschreibung,
-				'anweisung' => $anweisung, 'werkzeuge' => $werkzeuge[$i]];
+			$liste[] = ['vorlage' => self::SCHLUESSEL[$i], 'name' => $name, 'symbol' => $aussehen[$i][0], 'farbe' => $aussehen[$i][1],
+				'beschreibung' => $beschreibung, 'anweisung' => $anweisung,
+				'werkzeuge' => array_values(array_unique(array_merge(self::DOKUMENTE, $werkzeuge[$i])))];
 		}
 		return $liste;
+	}
+
+	/** Schlüssel der Vorlage, deren Name (in irgendeiner Sprache) so lautet, sonst '' */
+	public static function erkennen(string $name): string {
+		$name = mb_strtolower(trim($name));
+		foreach (self::TEXTE as $texte) {
+			foreach ($texte as $i => $t) {
+				if (mb_strtolower($t[0]) === $name) {
+					return self::SCHLUESSEL[$i];
+				}
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Name, Beschreibung und Anweisung eines Agenten aus einer Vorlage in der gewünschten Sprache. Felder, die nicht mehr der Vorlage
+	 * (in irgendeiner Sprache) gleichen, bleiben. Ändert sich der Name, steht der gespeicherte unter `alias` (für @-Erwähnungen).
+	 *
+	 * @param array<string, mixed> $agent
+	 * @return array<string, mixed>
+	 */
+	public static function uebersetzen(array $agent, string $sprache): array {
+		$i = array_search((string)($agent['vorlage'] ?? ''), self::SCHLUESSEL, true);
+		if ($i === false || !isset(self::TEXTE[$sprache])) {
+			return $agent;
+		}
+		foreach (['name' => 0, 'beschreibung' => 1, 'anweisung' => 2] as $feld => $nr) {
+			$wert = trim((string)($agent[$feld] ?? ''));
+			foreach (self::TEXTE as $texte) {
+				if ($wert === $texte[$i][$nr]) {
+					if ($feld === 'name' && $wert !== self::TEXTE[$sprache][$i][0]) {
+						$agent['alias'] = $wert;
+					}
+					$agent[$feld] = self::TEXTE[$sprache][$i][$nr];
+					break;
+				}
+			}
+		}
+		return $agent;
 	}
 
 	private const TEXTE = [

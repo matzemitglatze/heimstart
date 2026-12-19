@@ -239,7 +239,10 @@
 		var stand = {
 			symbol: a ? a.symbol || '' : SYMBOLE[0],
 			farbe: a ? a.farbe || 'blau' : FARBEN[Math.floor(Math.random() * FARBEN.length)],
-			werkzeuge: a ? (a.werkzeuge || []).slice() : ['dateien_lesen'],
+			// Neue Agenten dürfen von Anfang an Dokumente lesen und Änderungen vorschlagen (0.12.0, Matthias: Zugriff ist die Vorgabe)
+			werkzeuge: a ? (a.werkzeuge || []).slice() : ['dateien_lesen', 'dateien_aendern'].filter(function (g) {
+				return (o.werkzeuge || []).some(function (w) { return w.id === g; });
+			}),
 			alle: !!(a && a.freigabe && a.freigabe.alle),
 			gruppen: a && a.freigabe ? (a.freigabe.gruppen || []).slice() : [],
 			motor: a ? a.motor || 'nextcloud' : 'nextcloud',

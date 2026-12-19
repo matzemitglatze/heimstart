@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-18",
+ "stand": "2026-12-19",
  "hinweis": "Erklärungen zu den Rechten der Agenten (heimstart 0.10.0). Oberfläche (?-Knopf) und Erklär-Chat nutzen dieselben Texte; der Chat antwortet nur aus text und mehr. {o} = Ordner „Von Agenten“ in der Sprache des Kontos.",
  "sprachen": {
   "de": {
@@ -101,6 +101,16 @@
      "Sehen andere meine Gespräche mit dem Agenten?",
      "Kann jemand meinen Agenten ändern?",
      "Warum kann ein geteilter Agent nichts anlegen?"
+    ]
+   },
+   "dokumente": {
+    "titel": "Zugriff auf deine Dokumente",
+    "text": "Ist der Schalter an (so ist es am Anfang), dürfen die Agenten im Chat deine Dateien suchen und lesen, die Wissenssuche fragen, neue Dateien im Ordner „{o}“ anlegen und Änderungen an deinen Dateien vorschlagen, soweit der einzelne Agent das darf. Gespeichert wird eine Änderung erst, wenn du auf „Übernehmen“ klickst. Ist er aus, liest und ändert kein Agent deine Dateien und kann auch nicht danach fragen.",
+    "mehr": "Die Agenten arbeiten immer mit deinen Rechten: Sie sehen nur, was du selbst siehst, also deine Dateien und was mit dir geteilt ist. Der Schalter gilt nur für dein Konto und für alle Agenten zugleich; andere Konten stellen ihn selbst ein. Eine Datei, die oben im Chat als Kontext steht, bekommt der Agent trotzdem, solange der Kontext an ist; bei ausgeschaltetem Zugriff beginnt der Kontext aus. Der Assistent arbeitet mit einem eigenen Konto und sieht nur, was mit ihm geteilt ist; für ihn gilt der Schalter nicht.",
+    "fragen": [
+     "Sieht ein Agent die Dateien anderer Leute?",
+     "Kann ein Agent etwas ändern, ohne mich zu fragen?",
+     "Gilt der Schalter auch für den Assistenten?"
     ]
    }
   },
@@ -204,6 +214,16 @@
      "Can someone change my agent?",
      "Why can a shared agent not create anything?"
     ]
+   },
+   "dokumente": {
+    "titel": "Access to your documents",
+    "text": "When the switch is on (as it is at the start), the agents in the chat may search and read your files, ask the knowledge search, create new files in the folder “{o}” and suggest changes to your files, as far as the single agent is allowed to. A change is only saved when you click “Apply”. When it is off, no agent reads or changes your files, and none can ask for it.",
+    "mehr": "Agents always work with your permissions: they only see what you see yourself, that is your files and what is shared with you. The switch only applies to your account and to all agents at once; other accounts set it themselves. A file shown as context at the top of the chat still reaches the agent while the context is on; with access switched off, the context starts off. The assistant works with an account of its own and only sees what is shared with it; the switch does not apply to it.",
+    "fragen": [
+     "Does an agent see other people's files?",
+     "Can an agent change something without asking me?",
+     "Does the switch also apply to the assistant?"
+    ]
    }
   },
   "es": {
@@ -306,6 +326,16 @@
      "¿Puede alguien cambiar mi agente?",
      "¿Por qué un agente compartido no puede crear nada?"
     ]
+   },
+   "dokumente": {
+    "titel": "Acceso a tus documentos",
+    "text": "Con el interruptor activado (así está al principio), los agentes del chat pueden buscar y leer tus archivos, consultar la búsqueda de conocimiento, crear archivos nuevos en la carpeta «{o}» y proponer cambios en tus archivos, en la medida en que cada agente pueda hacerlo. Un cambio solo se guarda cuando pulsas «Aplicar». Con el interruptor desactivado, ningún agente lee ni cambia tus archivos, ni puede pedirlo.",
+    "mehr": "Los agentes trabajan siempre con tus permisos: solo ven lo que ves tú, es decir, tus archivos y lo que se comparte contigo. El interruptor vale solo para tu cuenta y para todos los agentes a la vez; las demás cuentas lo ajustan ellas mismas. Un archivo que aparece como contexto arriba en el chat sigue llegando al agente mientras el contexto esté activado; con el acceso desactivado, el contexto empieza desactivado. El asistente trabaja con una cuenta propia y solo ve lo que se comparte con él; a él no le afecta el interruptor.",
+    "fragen": [
+     "¿Ve un agente los archivos de otras personas?",
+     "¿Puede un agente cambiar algo sin preguntarme?",
+     "¿El interruptor vale también para el asistente?"
+    ]
    }
   },
   "fr": {
@@ -407,6 +437,16 @@
      "D'autres voient-ils mes conversations avec l'agent ?",
      "Quelqu'un peut-il modifier mon agent ?",
      "Pourquoi un agent partagé ne peut-il rien créer ?"
+    ]
+   },
+   "dokumente": {
+    "titel": "Accès à tes documents",
+    "text": "Quand l'interrupteur est activé (c'est le cas au départ), les agents du chat peuvent chercher et lire tes fichiers, interroger la recherche de connaissances, créer de nouveaux fichiers dans le dossier « {o} » et proposer des modifications de tes fichiers, dans la mesure où chaque agent en a le droit. Une modification n'est enregistrée que lorsque tu cliques sur « Appliquer ». Quand il est désactivé, aucun agent ne lit ni ne modifie tes fichiers, et aucun ne peut le demander.",
+    "mehr": "Les agents travaillent toujours avec tes droits : ils ne voient que ce que tu vois toi-même, c'est-à-dire tes fichiers et ce qui est partagé avec toi. L'interrupteur ne vaut que pour ton compte et pour tous les agents à la fois ; les autres comptes le règlent eux-mêmes. Un fichier affiché comme contexte en haut du chat parvient toujours à l'agent tant que le contexte est activé ; avec l'accès désactivé, le contexte commence désactivé. L'assistant travaille avec son propre compte et ne voit que ce qui est partagé avec lui ; l'interrupteur ne s'applique pas à lui.",
+    "fragen": [
+     "Un agent voit-il les fichiers des autres ?",
+     "Un agent peut-il modifier quelque chose sans me demander ?",
+     "L'interrupteur vaut-il aussi pour l'assistant ?"
     ]
    }
   }

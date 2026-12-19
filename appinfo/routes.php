@@ -37,6 +37,7 @@ return [
 		['name' => 'agenten#erklaerungen', 'url' => '/agenten/erklaerungen', 'verb' => 'GET'],
 		['name' => 'agenten#erklaeren', 'url' => '/agenten/erklaeren', 'verb' => 'POST'],
 		['name' => 'agenten#entwurf', 'url' => '/agenten/entwurf', 'verb' => 'POST'],
+		['name' => 'agenten#dokumente', 'url' => '/agenten/dokumente', 'verb' => 'POST'],
 		['name' => 'agenten#aendern', 'url' => '/agenten/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
 		['name' => 'agenten#loeschen', 'url' => '/agenten/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
 		// 0.11.0: wiederkehrende Aufgaben

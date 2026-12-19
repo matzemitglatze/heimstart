@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Heimstart\Listeners;
 
 use OCA\Heimstart\AppInfo\Application;
+use OCA\Heimstart\Service\Agenten;
 use OCA\Heimstart\Service\Assistent;
 use OCA\Heimstart\Service\Chats;
 use OCA\Heimstart\Service\Freigabe;
@@ -155,6 +156,8 @@ class BeforeTemplateRenderedListener implements IEventListener {
 				'tageArchiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_archiv', 90),
 				// Gespräche mit neuen Ergebnissen wiederkehrender Aufgaben (Punkt am Chat-Symbol, 0.11.0)
 				'ungelesen' => $this->ungelesen(),
+				// Dürfen die Agenten an die eigenen Dokumente? Standard ja, abschaltbar im Chat (0.12.0)
+				'dokumente' => $this->dokumenteErlaubt(),
 			]);
 			Util::addStyle(Application::APP_ID, 'chat');
 			Util::addStyle(Application::APP_ID, 'agenteditor');
@@ -164,6 +167,15 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			Util::addScript(Application::APP_ID, 'chat');
 		} catch (\Throwable $e) {
 			// nie eine Seite wegen des Chats brechen
+		}
+	}
+
+	private function dokumenteErlaubt(): bool {
+		try {
+			$nutzer = Server::get(IUserSession::class)->getUser();
+			return $nutzer === null || Server::get(Agenten::class)->dokumenteErlaubt($nutzer->getUID());
+		} catch (\Throwable $e) {
+			return true;
 		}
 	}
 

@@ -371,6 +371,41 @@ Nebenbei behoben: Nummerierte Punkte mit Leerzeilen dazwischen (typisch für Ber
 occ config:app:set heimstart aufgaben_max --value 5 --type integer   # 0 (aus) | 3 | 5 (Vorgabe) | 10
 ```
 
+## Sprache des Kontos, Dokumente, eigener Schlüssel (seit 0.12.0, 19.12.2026)
+
+Anlass: das erste Konto der Firmen-Cloud für jemanden, der Spanisch spricht (Claudia, Marketing). Wünsche von Matthias:
+
+- **Agenten in der Sprache des Kontos.** Die vier vorgefertigten Agenten stehen nur einmal in der Datenbank, in der Sprache, in der sie angelegt
+  wurden. Seit 0.12.0 merkt sich jeder, aus welcher Vorlage er stammt (Spalte `hs_agenten.vorlage`: schreibhilfe, terminplaner, wissen,
+  uebersetzer). Angezeigt und benutzt werden Name, Beschreibung und Anweisung in der Sprache des Kontos (de, en, es, fr; `Vorlagen.php`), aber
+  **nur, solange der Administrator den Text nicht geändert hat**: Geänderte Texte bleiben, wie er sie geschrieben hat. Der Name in der
+  gespeicherten Sprache gilt weiter für die @-Erwähnung (`@Übersetzer` und `@Traductor` rufen denselben Agenten). Der allgemeine Agent heißt
+  Assistent, Assistant, Asistente oder Assistant. Die Migration erkennt die Vorlage bestehender Agenten am Namen in jeder der vier Sprachen.
+- **Dokumente: erlaubt, außer man verbietet es.** Bisher durften Agenten nur an Dateien, wenn man es im Gespräch erlaubte. Jetzt haben alle
+  vier vorgefertigten Agenten *Dateien lesen* und *Dateien ändern* (die Migration ergänzt das, eigene Agenten bleiben, wie sie sind), neue eigene
+  Agenten haben beides vorausgewählt. Jede Änderung bleibt ein Vorschlag, den die Person bestätigt. Wer das nicht will, schaltet im Chat unter
+  *Agenten* **Zugriff auf meine Dokumente** aus (Einstellung `heimstart/dokumente` = 0 je Konto): Dann bekommt kein Agent für dieses Konto ein
+  Datei-Werkzeug (lesen, anlegen, ändern, Wissen), auch keins aus seinen festen Rechten, und er kann auch keins anfragen. Das Feld *Kontext* im
+  Chat startet dann ausgeschaltet.
+- **Chat-Leiste auf der Startseite ohne Talk.** Die Leiste erschien nur, wenn es ein Talk-Gespräch mit dem Assistenten-Konto gab (in der
+  Firmen-Cloud `hal`, der persönliche Assistent von Matthias, den andere Konten nicht bekommen sollen). Gibt es keins, aber den KI-Chat der
+  Kopfleiste, schickt die Leiste die Frage jetzt dorthin (`window.hsKiChat.frage`); der Link „Talk“ fehlt dann.
+- **Eigener Schlüssel je Konto.** Agenten, Erklärungen und wiederkehrende Aufgaben eines Kontos rufen das Sprachmodell mit dessen eigenem
+  LiteLLM-Key auf, wenn es einen hat (Einstellung `heimstart/llm_key`, verschlüsselt), sonst mit dem gemeinsamen (`agenten_key`). So zeigt
+  LiteLLM, wer wie viel nutzt, und ein Konto lässt sich einzeln sperren. Eintragen: `occ heimstart:konto-schluessel <konto>` (Schlüssel über die
+  Standardeingabe, wird vorher geprüft und nie ausgegeben; `--loeschen` entfernt ihn). Der Befehl setzt ihn auch als persönlichen Schlüssel in
+  der App „OpenAI and LocalAI integration“ für jeden ihrer Dienste auf demselben Server. In der Firmen-Cloud erzeugt und setzt beides
+  [../ki_schluessel_konto.sh](../ki_schluessel_konto.sh).
+- **Neue Konten ohne Willkommens-Brett von Deck** („Willkommen bei Nextcloud Deck!“): Deck hat dafür keinen Schalter für alle, heimstart setzt
+  bei jedem neuen Konto `deck/firstRun` = no (`UserCreatedListener`). Der Rest (Beispieldateien, Talk-Beispiele, Begrüßungsdialog) steht in
+  [../theme.sh](../theme.sh).
+
+**Geprüft** (19.12.2026): probe (Testkonto auf Spanisch, headless Chrome): Migration erkannte die vier englischen Vorlagen, Agenten auf Spanisch
+(Redacción, Agenda, Conocimiento, Traductor), Schalter *Acceso a mis documentos* an und über die API aus und wieder an, falscher Schlüssel
+abgelehnt (LiteLLM: token), richtiger eingetragen, Leiste ohne Talk-Link, Antwort im Fenster der Kopfleiste. Firmen-Cloud (vorübergehendes
+Testkonto, danach gelöscht): `@Traductor` übersetzte, laut LiteLLM über den eigenen Key des Testkontos (zuletzt aktiv zur Zeit der Frage),
+neues Konto mit `deck/firstRun` = no.
+
 ## Weitere Änderungen in 0.8.0
 
 - **Logo-Intro nur beim Ankommen:** Beim Klick auf „Cloud“ in der Kopfleiste (oder jedem späteren Aufruf der Startseite) fällt das Logo weg, nur die Fläche in Hintergrundfarbe blendet aus. Das Intro läuft nach

@@ -8,6 +8,11 @@
  * dort, zum Beispiel als Talk-Bot. Dieselbe Unterhaltung sieht man in Talk im Browser und in der
  * Talk-App auf dem Handy. Gibt es das Gespräch nicht, bleibt die Leiste weg.
  *
+ * Seit 0.12.0 (19.12.2026, Matthias: „Es wird der KI Chat noch nicht auf heimstart in Claudias Profil angezeigt“): Hat ein Konto kein
+ * Talk-Gespräch mit dem Assistenten, aber den KI-Chat der Kopfleiste (Agenten mit den Rechten der Person, chat.js), steht die Leiste
+ * trotzdem da. Eine Frage öffnet dann das Fenster der Kopfleiste mit einem neuen Gespräch (window.hsKiChat.frage). Den Assistenten in
+ * Talk bekommt so niemand, der ihn nicht hat: Er arbeitet mit seinem eigenen Konto und gehört in der Familien-Cloud Matthias.
+ *
  * Neue Nachrichten holt sie per Long-Polling (Talk wartet bis zu 30 s auf etwas Neues),
  * solange die Leiste offen ist. So kommen auch Nachrichten an, die man auf dem Handy
  * geschrieben hat oder die der Assistent von sich aus schickt.
@@ -76,6 +81,9 @@
 	};
 	var ROLLE = /^(assistent|assistant|asistente)$/i.test(NAME);
 	var SPRACHE = String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase();
+	// Nur die Rolle: in der Sprache des Kontos zeigen (Titel und Beschriftung der Leiste)
+	if (ROLLE) { NAME = { de: 'Assistent', en: 'Assistant', es: 'Asistente', fr: 'Assistant' }[SPRACHE] || NAME; }
+	var NUR_FENSTER = false;        // 0.12.0: kein Talk-Gespräch, Fragen gehen an das Fenster der Kopfleiste (chat.js)
 	function t(schluessel) {
 		var rolle = ROLLE && (TEXTE_ROLLE[SPRACHE] || TEXTE_ROLLE.de)[schluessel];
 		if (rolle) { return rolle; }
@@ -305,6 +313,11 @@
 		if (!text || senden.disabled) { return; }
 		eingabe.value = '';
 		passeHoeheAn();
+		if (NUR_FENSTER) {
+			eingabe.blur();
+			window.hsKiChat.frage(text);
+			return;
+		}
 		aufklappen(true);
 		setzeBeschaeftigt(true);
 		alterVerlauf().then(function () {
@@ -343,13 +356,15 @@
 
 		var kopf = el('div', 'ki-kopf');
 		kopf.appendChild(el('span', 'ki-kopf-titel', NAME));
-		var talk = el('a', 'ki-knopf', t('talk'));
-		talk.href = webroot() + '/index.php/call/' + raum;
 		var zu = el('button', 'ki-knopf ki-zu', '×');
 		zu.type = 'button';
 		zu.setAttribute('aria-label', t('einklappen'));
 		zu.addEventListener('click', function () { aufklappen(false); });
-		kopf.appendChild(talk);
+		if (!NUR_FENSTER) {
+			var talk = el('a', 'ki-knopf', t('talk'));
+			talk.href = webroot() + '/index.php/call/' + raum;
+			kopf.appendChild(talk);
+		}
 		kopf.appendChild(zu);
 
 		var huelle = el('div', 'ki-huelle');
@@ -387,6 +402,7 @@
 			if (e.key === 'Escape') { aufklappen(false); eingabe.blur(); }
 		});
 		eingabe.addEventListener('focus', function () {
+			if (NUR_FENSTER) { return; }
 			alterVerlauf().then(function () { if (verlauf.children.length) { aufklappen(true); } });
 		});
 		document.addEventListener('keydown', function (e) {
@@ -421,8 +437,12 @@
 		ich = nutzer();
 		if (!ich || ich === ASSISTENT_KONTO) { gemeldet(); return; }
 		// Nur zeigen, wenn es das Gespräch mit dem Assistenten gibt (sonst ist er für dieses Konto nicht eingerichtet)
-		findeRaum().then(function (t) {
-			if (!t) { return; }
+		findeRaum().catch(function () { return null; }).then(function (t) {
+			if (!t) {
+				// Kein Talk-Gespräch: dann der KI-Chat der Kopfleiste, wenn es ihn gibt (sonst bleibt die Leiste weg)
+				if (!window.hsKiChat) { return; }
+				NUR_FENSTER = true;
+			}
 			raum = t;
 			baue();
 			einhaengen();

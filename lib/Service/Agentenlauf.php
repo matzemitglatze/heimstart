@@ -120,7 +120,7 @@ class Agentenlauf {
 		for ($runde = 1; ; $runde++) {
 			$vergangen = microtime(true) - $start;
 			$letzte = $runde > self::MAX_RUNDEN || $vergangen > self::FRIST;
-			$antwort = $this->modell->runde($nachrichten, $beschreibungen, !$letzte, (int)max(60, min(300, self::FRIST + 90 - $vergangen)));
+			$antwort = $this->modell->runde($nachrichten, $beschreibungen, !$letzte, (int)max(60, min(300, self::FRIST + 90 - $vergangen)), null, 16384, null, $uid);
 			if ($antwort['tool_calls'] === [] || $letzte) {
 				if ($antwort['content'] === '') {
 					throw new \RuntimeException('Leere Antwort des Sprachmodells (Runde ' . $runde . ')');
