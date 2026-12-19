@@ -47,6 +47,12 @@ return [
 		['name' => 'aufgaben#loeschen', 'url' => '/aufgaben/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
 		['name' => 'aufgaben#aktiv', 'url' => '/aufgaben/{id}/aktiv', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
 		['name' => 'aufgaben#jetzt', 'url' => '/aufgaben/{id}/jetzt', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+		// 0.13.0: Name und Logo der Firma (Stylesheet für jede Seite, Schalter auf der Verwaltungsseite)
+		['name' => 'marke#css', 'url' => '/marke.css', 'verb' => 'GET'],
+		['name' => 'marke#stand', 'url' => '/marke', 'verb' => 'GET'],
+		['name' => 'marke#speichern', 'url' => '/marke', 'verb' => 'POST'],
+		// 0.13.0: Kontenübersicht für Administratoren
+		['name' => 'konten#daten', 'url' => '/konten', 'verb' => 'GET'],
 		['name' => 'store#alle', 'url' => '/store/alle', 'verb' => 'GET'],
 		['name' => 'store#freigeben', 'url' => '/store/freigabe', 'verb' => 'POST'],
 	],

@@ -21,7 +21,10 @@ use OCP\IUserManager;
  *   arbeitet mit dem Konto des Assistenten; nur der Administrator kann das wählen).
  * - **Eigene (B):** legt jedes Konto selbst an, wenn der Administrator es erlaubt, und teilt sie mit seinen Gruppen. Unterbau immer
  *   „nextcloud“. Wer einen geteilten Agenten nutzt, nutzt ihn mit den eigenen Rechten; geteilt wird nur das Rezept, nie Daten.
- * - **Der Assistent (Agent 0):** OpenClaw wie bisher, steht in keiner Tabelle, nur wenn das Gateway verbunden ist.
+ * - **Der Assistent (Agent 0):** OpenClaw wie bisher, steht in keiner Tabelle, nur wenn das Gateway verbunden ist. Seit 0.13.0
+ *   (19.12.2026, Matthias: „Wenn man den Assistenten in der Nav-Bar öffnet, dann ist automatisch ein Agent ausgewählt. Stattdessen soll nur
+ *   optional ein Agent ausgewählt werden können“) gibt es ihn auch ohne OpenClaw: dann ein eingebauter Assistent auf dem Sprachmodell der
+ *   Agenten (Unterbau „nextcloud“, Rechte STANDARD_WERKZEUGE). Vorher begann jedes Gespräch in der Firmen-Cloud mit der ersten Vorlage.
  *
  * App-Einstellungen: agenten_eigene (1/0, Konten dürfen eigene anlegen), agenten_teilen (1/0, mit ihren Gruppen teilen),
  * agenten_werkzeuge (Werkzeug-Gruppen, die eigene Agenten haben dürfen; leer/fehlt = alle), agenten_internet (seit 0.10.0: höchste
@@ -49,6 +52,11 @@ class Agenten {
 	public const DOKUMENTE = ['dateien_lesen', 'dateien_anlegen', 'dateien_aendern', 'wissen'];
 	/** Name des Assistenten, wenn er nur die Rolle ist (Vorgabe „Assistent“): je Sprache */
 	private const ROLLE = ['de' => 'Assistent', 'en' => 'Assistant', 'es' => 'Asistente', 'fr' => 'Assistant'];
+	/**
+	 * Was der eingebaute Assistent (ohne OpenClaw, 0.13.0) darf: Dateien lesen und Änderungen vorschlagen (wie die Vorlagen; fällt weg, wenn
+	 * das Konto den Zugriff auf seine Dokumente verbietet), Termine und Kontakte lesen, im Wissen suchen. Alles Weitere fragt er im Gespräch an.
+	 */
+	public const STANDARD_WERKZEUGE = ['dateien_lesen', 'dateien_aendern', 'termine_lesen', 'kontakte_lesen', 'wissen'];
 
 	public function __construct(
 		private IDBConnection $db,
@@ -168,9 +176,13 @@ class Agenten {
 		];
 	}
 
-	/** Der Assistent (OpenClaw) als Agent 0, wenn das Gateway eingetragen ist */
+	/**
+	 * Der Assistent als Agent 0: OpenClaw, wenn das Gateway eingetragen ist, sonst der eingebaute auf dem Sprachmodell der Agenten (0.13.0),
+	 * ohne beides keiner.
+	 */
 	public function assistent(): ?array {
-		if (!$this->assistent->konfiguriert()) {
+		$openclaw = $this->assistent->konfiguriert();
+		if (!$openclaw && !$this->modell->konfiguriert()) {
 			return null;
 		}
 		$name = 'Assistent';
@@ -180,7 +192,8 @@ class Agenten {
 			// Vorgabe
 		}
 		return ['id' => self::ASSISTENT, 'besitzer' => '', 'vorgefertigt' => true, 'name' => $name, 'symbol' => '', 'farbe' => 'assistent',
-			'beschreibung' => '', 'anweisung' => '', 'vorlage' => '', 'werkzeuge' => [], 'freigabe' => ['alle' => true, 'gruppen' => []], 'motor' => 'openclaw',
+			'beschreibung' => '', 'anweisung' => '', 'vorlage' => '', 'werkzeuge' => $openclaw ? [] : self::STANDARD_WERKZEUGE,
+			'freigabe' => ['alle' => true, 'gruppen' => []], 'motor' => $openclaw ? 'openclaw' : 'nextcloud',
 			'ziel' => '', 'internet' => 'aus', 'seiten' => [], 'erstellt' => 0, 'geaendert' => 0];
 	}
 
@@ -260,7 +273,7 @@ class Agenten {
 		return null;
 	}
 
-	/** Mit wem ein neues Gespräch beginnt: der Assistent, sonst der erste vorgefertigte, sonst der erste überhaupt */
+	/** Mit wem ein neues Gespräch beginnt: der Assistent (seit 0.13.0 immer da, wenn ein Sprachmodell eingetragen ist), sonst der erste */
 	public function standard(string $uid, ?array $sichtbar = null): ?int {
 		$sichtbar ??= $this->sichtbar($uid);
 		return $sichtbar === [] ? null : $sichtbar[0]['id'];

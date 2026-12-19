@@ -9,7 +9,9 @@ use OCA\Heimstart\Service\Agenten;
 use OCA\Heimstart\Service\Assistent;
 use OCA\Heimstart\Service\Chats;
 use OCA\Heimstart\Service\Freigabe;
+use OCA\Heimstart\Service\Marke;
 use OCA\Heimstart\Service\Sprachmodell;
+use OCP\AppFramework\Http\Events\BeforeLoginTemplateRenderedEvent;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\EventDispatcher\Event;
@@ -35,9 +37,15 @@ use OCP\Util;
  */
 class BeforeTemplateRenderedListener implements IEventListener {
 	public function handle(Event $event): void {
+		// Name und Logo der Firma (0.13.0) auf jeder Seite, auch auf der Anmeldeseite (dort feuert Nextcloud ein eigenes Ereignis)
+		if ($event instanceof BeforeLoginTemplateRenderedEvent) {
+			$this->markeEinbinden();
+			return;
+		}
 		if (!$event instanceof BeforeTemplateRenderedEvent) {
 			return;
 		}
+		$this->markeEinbinden();
 		$this->chatEinbinden($event);
 		if ($event->getResponse()->getApp() !== 'dashboard') {
 			return;
@@ -51,8 +59,15 @@ class BeforeTemplateRenderedListener implements IEventListener {
 		$intro = $this->introEntscheidung();
 		if ($intro['aus']) {
 			Util::addHeader('style', [], 'body::before{background-image:none !important}');   // nur die Fläche in Hintergrundfarbe, kein Logo
-		} else {
+		} elseif ($this->eigenesLogo()) {
 			$this->introEinbinden();
+		} else {
+			// Ein anderes Logo (0.13.0): kein gezeichnetes Intro mit unserem Logo, sondern dieses Logo ruhig mit den Ladepunkten
+			try {
+				Util::addHeader('style', [], Server::get(Marke::class)->introCss());
+			} catch (\Throwable $e) {
+				Util::addHeader('style', [], 'body::before{background-image:none !important}');
+			}
 		}
 		Server::get(IInitialStateService::class)->provideInitialState(Application::APP_ID, 'intro', $intro);
 		Util::addScript(Application::APP_ID, 'apps');
@@ -167,6 +182,25 @@ class BeforeTemplateRenderedListener implements IEventListener {
 			Util::addScript(Application::APP_ID, 'chat');
 		} catch (\Throwable $e) {
 			// nie eine Seite wegen des Chats brechen
+		}
+	}
+
+	/** Stylesheet mit Name und Logo der Firma (MarkeController::css); die Adresse ändert sich mit jeder Änderung daran */
+	private function markeEinbinden(): void {
+		try {
+			Util::addHeader('link', ['rel' => 'stylesheet', 'href' => Server::get(Marke::class)->cssAdresse()]);
+		} catch (\Throwable $e) {
+			// nie eine Seite wegen des Logos brechen
+		}
+	}
+
+	/** Ist das eingestellte Logo unser eigenes (theme/logo.svg)? Nur dann zeichnet das Intro es nach. Ohne Logo-Angaben: ja (wie bisher) */
+	private function eigenesLogo(): bool {
+		try {
+			$logo = Server::get(Marke::class)->logo();
+			return !$logo['vorhanden'] || $logo['eigen'];
+		} catch (\Throwable $e) {
+			return true;
 		}
 	}
 

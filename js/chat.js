@@ -351,8 +351,10 @@
 	// Agenten (GET /agenten): Liste, Vorgabe, was das Konto darf. gewaehlt: Agent für das nächste neue Gespräch
 	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '', admin: false, internet: 'aus', suche: false, aufgaben: 0,
 		dokumente: ZUSTAND.dokumente !== false };
-	var gewaehlt = parseInt(lies('hsChatAgent') || '', 10);
-	if (isNaN(gewaehlt)) { gewaehlt = null; }
+	// Seit 0.13.0 (Matthias: „nur optional ein Agent ausgewählt …, ansonsten hat man den Standard-Assistent“): Die Wahl gilt nur für das
+	// nächste neue Gespräch und wird nicht mehr gemerkt. Jedes neue Gespräch beginnt mit dem Assistenten (AG.standard).
+	var gewaehlt = null;
+	spei('hsChatAgent', null);
 	var bearbeitet = null;                                    // Agent im Formular (null: neu)
 	var alleChats = [];
 	var wartet = false;                                       // eine Antwort ist unterwegs
@@ -809,8 +811,7 @@
 
 	// ---------- Gespräche: neu, Liste, Archiv, Löschen ----------
 	function neuesGespraech() {
-		var ak = aktuellerAgent();
-		if (ak) { gewaehlt = ak.id; spei('hsChatAgent', String(ak.id)); }
+		gewaehlt = null;   // wieder mit dem Assistenten
 		aktuell = { id: null, titel: '', nachrichten: [], agent: null };
 		wartet = false;
 		spei('hsChatId', null);
@@ -928,7 +929,7 @@
 				AG.admin = !!d.admin; AG.internet = d.internet || 'aus'; AG.suche = !!d.suche; AG.aufgaben = d.aufgaben || 0;
 				AG.dokumente = d.dokumente !== false;
 				AG.geladen = true;
-				if (gewaehlt !== null && !agentVon(gewaehlt)) { gewaehlt = null; spei('hsChatAgent', null); }
+				if (gewaehlt !== null && !agentVon(gewaehlt)) { gewaehlt = null; }
 			}
 		}).catch(function () { /* später noch einmal */ }).then(function () { AG.laedt = null; zeichneAlles(); });
 		return AG.laedt;
@@ -1021,7 +1022,7 @@
 				var anzeigeName = a.id === 0 ? NAME : a.name;
 				if (a.eigen && !a.vorgefertigt) {
 					aktionen.appendChild(zeilenIkon(t('bearbeiten') + ': ' + anzeigeName, 'stift', function () { editorOeffnen(a); }));
-				} else if (AG.admin && (a.vorgefertigt || a.id === 0)) {
+				} else if (AG.admin && (a.id === 0 ? a.motor === 'openclaw' : a.vorgefertigt)) {
 					aktionen.appendChild(zeilenIkon(t('einstellungen') + ': ' + anzeigeName, 'zahnrad', function () { location.href = verwaltungAdresse(a); }));
 				} else {
 					aktionen.appendChild(zeilenIkon(t('details') + ' ' + anzeigeName, 'info', function () { detailsOeffnen(a); }));
@@ -1080,10 +1081,10 @@
 		if (h) { zeile.appendChild(h); }
 		return zeile;
 	}
-	// Wählt man im laufenden Gespräch einen anderen Agenten, antwortet ab jetzt er; ein neues Gespräch beginnt mit ihm
+	// Wählt man im laufenden Gespräch einen anderen Agenten, antwortet ab jetzt er; ist noch kein Gespräch da, beginnt es mit ihm.
+	// Das nächste neue Gespräch beginnt wieder mit dem Assistenten (0.13.0).
 	function agentWaehlen(a) {
 		gewaehlt = a.id;
-		spei('hsChatAgent', String(a.id));
 		if (aktuell.id) {
 			aktuell.agent = a.id;
 			api('POST', '/chat/' + aktuell.id + '/agent', { agent: a.id }).catch(function () { /* beim nächsten Senden */ });
@@ -1120,7 +1121,7 @@
 			loeschen: a ? function () {
 				return api('DELETE', '/agenten/' + a.id).then(function (r) {
 					if (r.status !== 200) { throw 'fehler'; }
-					if (gewaehlt === a.id) { gewaehlt = null; spei('hsChatAgent', null); }
+					if (gewaehlt === a.id) { gewaehlt = null; }
 					return agentenLaden(true).then(function () { ansichtWechseln('agenten'); });
 				});
 			} : null,
@@ -1152,7 +1153,9 @@
 		if (a.id !== 0 && a.beschreibung) { detailsBox.appendChild(el('p', 'hs-chat-details-text', a.beschreibung)); }
 		if (a.id === 0) {
 			detailsBox.appendChild(el('p', 'hs-chat-details-text', t('d_assistent')));
-		} else {
+		}
+		// Der eingebaute Assistent (0.13.0) zeigt seine Rechte wie jeder Agent; der Assistent über OpenClaw hat keine Liste
+		if (a.id !== 0 || a.motor === 'nextcloud') {
 			detailsBox.appendChild(el('div', 'hs-chat-abschnitt', t('details')));
 			var liste = el('ul', 'hs-chat-details-liste');
 			(a.werkzeuge || []).forEach(function (g) {
@@ -1174,7 +1177,7 @@
 			}
 			if (!liste.children.length) { liste.appendChild(el('li', 'hs-chat-details-leer', t('darf_nichts'))); }
 			detailsBox.appendChild(liste);
-			detailsBox.appendChild(el('p', 'hs-chat-hinweis', a.vorgefertigt ? t('d_vorgefertigt') : t('d_geteilt')));
+			if (a.id !== 0) { detailsBox.appendChild(el('p', 'hs-chat-hinweis', a.vorgefertigt ? t('d_vorgefertigt') : t('d_geteilt'))); }
 		}
 		var los = el('button', 'hs-chat-details-los');
 		los.type = 'button';

@@ -40,6 +40,7 @@ class Sprachmodell {
 		private LoggerInterface $logger,
 		private IConfig $nutzerConfig,
 		private ICrypto $crypto,
+		private Nutzung $nutzung,
 	) {
 	}
 
@@ -180,6 +181,11 @@ class Sprachmodell {
 			break;
 		}
 		$daten = json_decode((string)$antwort->getBody(), true);
+		// Für die Kontenübersicht (0.13.0): Anfrage und Tokens dem Konto zuschreiben, für das sie lief
+		if ($konto !== null && $konto !== '') {
+			$verbrauch = is_array($daten['usage'] ?? null) ? $daten['usage'] : [];
+			$this->nutzung->zaehlen($konto, 0, (int)($verbrauch['prompt_tokens'] ?? 0), (int)($verbrauch['completion_tokens'] ?? 0));   // nur Tokens; die Anfrage zählt Agentenlauf
+		}
 		$nachricht = $daten['choices'][0]['message'] ?? null;
 		if (!is_array($nachricht)) {
 			throw new \RuntimeException('Antwort des Sprachmodells ohne Nachricht');

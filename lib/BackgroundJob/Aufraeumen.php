@@ -8,6 +8,7 @@ use OCA\Heimstart\AppInfo\Application;
 use OCA\Heimstart\Service\Aenderungen;
 use OCA\Heimstart\Service\Aufgaben;
 use OCA\Heimstart\Service\Chats;
+use OCA\Heimstart\Service\Nutzung;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
 use OCP\BackgroundJob\TimedJob;
@@ -19,6 +20,7 @@ use Psr\Log\LoggerInterface;
  * nach `chat_tage_aktiv` Tagen ohne neue Nachricht (Vorgabe 30), archivierte nach `chat_tage_archiv` Tagen (Vorgabe 90); 0 = nie.
  * Seit 0.10.0 auch die Kopien für „Rückgängig“ bei Dateiänderungen der Agenten nach 7 Tagen (die Versionen der Datei bleiben).
  * Seit 0.11.0 bleiben Gespräche, in die eine wiederkehrende Aufgabe schreibt.
+ * Seit 0.13.0 auch die Zahlen der KI-Nutzung (hs_nutzung) nach 400 Tagen.
  */
 class Aufraeumen extends TimedJob {
 	public function __construct(
@@ -26,6 +28,7 @@ class Aufraeumen extends TimedJob {
 		private Chats $chats,
 		private Aenderungen $aenderungen,
 		private Aufgaben $aufgaben,
+		private Nutzung $nutzung,
 		private IAppConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -42,5 +45,6 @@ class Aufraeumen extends TimedJob {
 			$this->logger->info('heimstart: ' . $n . ' alte KI-Gespräche gelöscht');
 		}
 		$this->aenderungen->aufraeumen(7 * 86400);
+		$this->nutzung->aufraeumen();   // Zahlen der KI-Nutzung nach 400 Tagen (0.13.0)
 	}
 }

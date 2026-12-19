@@ -1,0 +1,105 @@
+/* Kontenübersicht für Administratoren (js/konten.js, 0.13.0). Farben der Arten: geprüfte Standardpalette (hell/dunkel je eigene Stufen),
+   Statusfarben nur mit Zeichen und Wort; Texte stehen immer in Textfarben, nie in der Farbe der Reihe. */
+#heimstart-konten {
+  --hs-k-dokumente: #257de0; --hs-k-bilder: #f47230; --hs-k-videos: #00b894; --hs-k-audio: #f2a600; --hs-k-sonstige: #ee7fac;
+  --hs-k-spur: #d6e6f8; --hs-k-fuellung: #257de0;
+  --hs-k-gut: #0aac23; --hs-k-warnung: #fbb315; --hs-k-kritisch: #dc3c3d;
+  max-width: 1100px;
+}
+@media (prefers-color-scheme: dark) {
+  body:not([data-theme-light]):not([data-theme-light-highcontrast]) #heimstart-konten {
+    --hs-k-dokumente: #338ced; --hs-k-bilder: #e76624; --hs-k-videos: #00a888; --hs-k-audio: #d28e05; --hs-k-sonstige: #e24d8b;
+    --hs-k-spur: #1d3550; --hs-k-fuellung: #338ced;
+  }
+}
+body[data-theme-dark] #heimstart-konten, body[data-theme-dark-highcontrast] #heimstart-konten {
+  --hs-k-dokumente: #338ced; --hs-k-bilder: #e76624; --hs-k-videos: #00a888; --hs-k-audio: #d28e05; --hs-k-sonstige: #e24d8b;
+  --hs-k-spur: #1d3550; --hs-k-fuellung: #338ced;
+}
+
+#heimstart-konten .hs-k-hinweis-team { max-width: 760px; }
+#heimstart-konten .hs-k-hinweis { color: var(--color-text-maxcontrast); }
+#heimstart-konten .hs-k-fehler { color: var(--color-error-text, #c00); }
+
+/* Kennzahlen */
+#heimstart-konten .hs-k-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0 22px; }
+#heimstart-konten .hs-k-kachel { padding: 14px 16px; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); background: var(--color-main-background); }
+#heimstart-konten .hs-k-kachel-titel { color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-konten .hs-k-kachel-wert { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-size: 26px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+#heimstart-konten .hs-k-kachel-unter { color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-konten .hs-k-meter { height: 8px; margin: 6px 0 8px; border-radius: 4px; background: var(--hs-k-spur); overflow: hidden; }
+#heimstart-konten .hs-k-meter-fuellung { display: block; height: 100%; border-radius: 4px; background: var(--hs-k-fuellung); }
+#heimstart-konten .hs-k-meter.ist-warnung .hs-k-meter-fuellung { background: var(--hs-k-warnung); }
+#heimstart-konten .hs-k-meter.ist-kritisch .hs-k-meter-fuellung { background: var(--hs-k-kritisch); }
+
+/* Status: Zeichen und Wort, Farbe nur am Zeichen */
+#heimstart-konten .hs-k-symbol-warnung, #heimstart-konten .hs-k-symbol-gut {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; margin-inline-end: 6px;
+  border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: -2px;
+}
+#heimstart-konten .hs-k-symbol-warnung { background: var(--hs-k-warnung); color: #000; }
+#heimstart-konten .hs-k-symbol-gut { background: var(--hs-k-gut); color: #fff; }
+#heimstart-konten .hs-k-kachel-wert .hs-k-symbol-warnung { width: 20px; height: 20px; margin: 0; font-size: 13px; vertical-align: 0; }
+#heimstart-konten .hs-k-status-warnung, #heimstart-konten .hs-k-status-gut { display: flex; align-items: center; }
+#heimstart-konten .hs-k-aktiv .hs-k-status-warnung { margin-top: 2px; color: var(--color-text-maxcontrast); font-size: 13px; }
+
+/* Leiste: Filter und Legende */
+#heimstart-konten .hs-k-leiste { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 10px; }
+#heimstart-konten .hs-k-suche { flex: 1; min-width: 200px; max-width: 360px; margin: 0; }
+#heimstart-konten .hs-k-legende { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-konten .hs-k-legende-eintrag { display: inline-flex; align-items: center; gap: 6px; }
+#heimstart-konten .hs-k-farbe { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; }
+#heimstart-konten .hs-k-dokumente { background: var(--hs-k-dokumente); }
+#heimstart-konten .hs-k-bilder { background: var(--hs-k-bilder); }
+#heimstart-konten .hs-k-videos { background: var(--hs-k-videos); }
+#heimstart-konten .hs-k-audio { background: var(--hs-k-audio); }
+#heimstart-konten .hs-k-sonstige { background: var(--hs-k-sonstige); }
+
+/* Tabelle */
+#heimstart-konten .hs-k-huelle { overflow-x: auto; border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); }
+#heimstart-konten .hs-k-tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#heimstart-konten .hs-k-tabelle th { padding: 10px 14px; border-bottom: 1px solid var(--color-border); color: var(--color-text-maxcontrast); font-size: 13px; font-weight: 600; text-align: start; white-space: nowrap; }
+#heimstart-konten .hs-k-tabelle td { padding: 10px 14px; border-top: 1px solid var(--color-border); vertical-align: top; }
+#heimstart-konten .hs-k-tabelle tbody tr:first-child td { border-top: 0; }
+#heimstart-konten .hs-k-tabelle tr.ist-aus td { opacity: .62; }
+#heimstart-konten .hs-k-sortieren { min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#heimstart-konten .hs-k-sortieren:hover, #heimstart-konten .hs-k-sortieren:focus-visible { color: var(--color-main-text); }
+#heimstart-konten .hs-k-leer { color: var(--color-text-maxcontrast); }
+
+#heimstart-konten .hs-k-konto { display: flex; align-items: center; gap: 10px; min-width: 200px; }
+#heimstart-konten .hs-k-avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; }
+#heimstart-konten .hs-k-namen { display: flex; flex-direction: column; min-width: 0; }
+#heimstart-konten .hs-k-name { font-weight: 600; }
+#heimstart-konten .hs-k-uid { color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-konten .hs-k-marke { display: inline-block; margin-inline-start: 6px; padding: 0 7px; border-radius: 999px; background: var(--color-background-dark); color: var(--color-text-maxcontrast); font-size: 12px; font-weight: 400; vertical-align: 1px; }
+#heimstart-konten .hs-k-ki .hs-k-marke { margin: 4px 0 0; }
+#heimstart-konten .hs-k-aktiv { white-space: nowrap; }
+#heimstart-konten .hs-k-leise { color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-konten .hs-k-sicherheit .hs-k-status-warnung, #heimstart-konten .hs-k-sicherheit .hs-k-status-gut { white-space: nowrap; }
+
+/* Speicher: dünner geteilter Balken (8px, 2px Lücke in Flächenfarbe), Länge im Verhältnis zum größten Konto */
+#heimstart-konten .hs-k-speicher { min-width: 240px; }
+#heimstart-konten .hs-k-balkenknopf { display: block; width: 100%; min-height: 0; margin: 6px 0 0; padding: 6px 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+#heimstart-konten .hs-k-balkenknopf:focus-visible { outline: 2px solid var(--color-primary-element); outline-offset: 2px; }
+#heimstart-konten .hs-k-balken { display: flex; gap: 2px; height: 8px; min-width: 0; }
+#heimstart-konten .hs-k-teil { flex: 1 1 0; min-width: 3px; height: 100%; }
+#heimstart-konten .hs-k-teil:first-child { border-start-start-radius: 4px; border-end-start-radius: 4px; }
+#heimstart-konten .hs-k-teil:last-child { border-start-end-radius: 4px; border-end-end-radius: 4px; }
+#heimstart-konten .hs-k-balkenknopf:hover .hs-k-teil { filter: brightness(1.08); }
+#heimstart-konten .hs-k-arten { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; }
+#heimstart-konten .hs-k-arten li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+#heimstart-konten .hs-k-art-name { flex: 1; }
+#heimstart-konten .hs-k-art-wert { color: var(--color-text-maxcontrast); white-space: nowrap; }
+#heimstart-konten .hs-k-art-neben { padding-inline-start: 18px !important; }
+
+#heimstart-konten .hs-k-team { max-width: 460px; margin-top: 24px; }
+#heimstart-konten .hs-k-team h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+#heimstart-konten .hs-k-team .hs-k-arten { font-size: 14px; }
+#heimstart-konten .hs-k-stand { margin-top: 18px; color: var(--color-text-maxcontrast); font-size: 13px; }
+#heimstart-konten .hs-k-stand button { margin-inline-start: 8px; }
+
+/* Hoher Kontrast und erzwungene Farben: Balken bekommen Rand, damit die Teile unterscheidbar bleiben */
+body[data-theme-light-highcontrast] #heimstart-konten .hs-k-teil, body[data-theme-dark-highcontrast] #heimstart-konten .hs-k-teil { outline: 1px solid var(--color-main-text); }
+@media (forced-colors: active) {
+  #heimstart-konten .hs-k-teil, #heimstart-konten .hs-k-farbe, #heimstart-konten .hs-k-meter-fuellung { forced-color-adjust: none; outline: 1px solid CanvasText; }
+}

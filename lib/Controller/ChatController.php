@@ -14,6 +14,7 @@ use OCA\Heimstart\Service\Aufgaben;
 use OCA\Heimstart\Service\Aufgabenlauf;
 use OCA\Heimstart\Service\Chats;
 use OCA\Heimstart\Service\Kontext;
+use OCA\Heimstart\Service\Nutzung;
 use OCA\Heimstart\Service\Netz;
 use OCA\Heimstart\Service\SitzungArchiviert;
 use OCA\Heimstart\Service\Werkzeuge;
@@ -69,6 +70,7 @@ class ChatController extends Controller {
 		private Aenderungen $aenderungen,
 		private Aufgaben $aufgaben,
 		private Aufgabenlauf $aufgabenlauf,
+		private Nutzung $nutzung,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -244,6 +246,7 @@ class ChatController extends Controller {
 			try {
 				if ($a['motor'] === 'openclaw') {
 					$antwort = $this->openclawFragen($uid, $chat, $a, $vorher, $runde, $namen, $text, $k, $stand);
+					$this->nutzung->zaehlen($uid);   // Kontenübersicht (0.13.0): nur die Anfrage, Tokens sieht Nextcloud hier nicht
 					$meta = [];
 					// Was der Assistent liest, sehen wir nicht: seine Antwort zählt als Daten aus der Cloud
 					$runde[] = ['agent' => $a['id'], 'text' => $antwort, 'urls' => [], 'privat' => true, 'netz' => false];
@@ -497,12 +500,10 @@ class ChatController extends Controller {
 		return false;
 	}
 
+	/** Unterbau eines Agenten; der Assistent (0) ist OpenClaw oder seit 0.13.0 der eingebaute („nextcloud“), ohne beides vorsichtshalber OpenClaw */
 	private function motor(int $id): string {
-		if ($id === Agenten::ASSISTENT) {
-			return 'openclaw';
-		}
 		if (!isset($this->motoren[$id])) {
-			$this->motoren[$id] = (string)($this->agenten->holen($id)['motor'] ?? 'nextcloud');
+			$this->motoren[$id] = (string)($this->agenten->holen($id)['motor'] ?? ($id === Agenten::ASSISTENT ? 'openclaw' : 'nextcloud'));
 		}
 		return $this->motoren[$id];
 	}

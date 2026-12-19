@@ -53,6 +53,7 @@ class Agentenlauf {
 		private Defaults $defaults,
 		private LoggerInterface $logger,
 		private IURLGenerator $urls,
+		private Nutzung $nutzung,
 	) {
 	}
 
@@ -72,6 +73,7 @@ class Agentenlauf {
 	 */
 	public function antworten(string $uid, array $agent, array $verlauf, array $agentNamen, string $frage, string $runde = '', int $chatId = 0, int $nachrichtId = 0,
 		string $originalFrage = '', array $bekannt = [], bool $privat = false, bool $hintergrund = false): array {
+		$this->nutzung->zaehlen($uid);   // Kontenübersicht: eine Anfrage je Frage (die Tokens zählt Sprachmodell je Aufruf)
 		// Für Aufgaben gelten nur die festen Rechte des Agenten, nicht die, die die Person in einem Gespräch erlaubt hat
 		$w = $this->agenten->wirksam($agent, $uid, $hintergrund ? null : $chatId);
 		$gruppen = $w['gruppen'];
@@ -200,7 +202,11 @@ class Agentenlauf {
 		$t[] = 'You are “' . $agent['name'] . '”, an AI agent in the Nextcloud “' . $this->defaults->getName() . '”. You are talking with '
 			. $anzeige . ' (account ' . $uid . ').';
 		$t[] = 'Now: ' . $jetzt->format('l, Y-m-d H:i') . ' (' . $jetzt->getTimezone()->getName() . ').';
-		if (trim((string)$agent['beschreibung']) !== '') {
+		if ((int)$agent['id'] === Agenten::ASSISTENT) {
+			// Der eingebaute Assistent (0.13.0): der allgemeine Helfer, mit dem jedes Gespräch beginnt
+			$t[] = 'Your role: the general assistant of this cloud. Help with any question or text. Work with the user\'s files, calendar and contacts '
+				. 'when the request needs them. For special tasks the user can bring in other agents with @name.';
+		} elseif (trim((string)$agent['beschreibung']) !== '') {
 			$t[] = 'Your role: ' . $agent['beschreibung'];
 		}
 		if (trim((string)$agent['anweisung']) !== '') {

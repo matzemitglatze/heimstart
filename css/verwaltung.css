@@ -50,3 +50,10 @@
 #heimstart-verwaltung .hs-verw-werkzeuge { display: flex; flex-direction: column; }
 #heimstart-verwaltung .hs-verw-editor .hs-ag-form input[type=checkbox],
 #heimstart-verwaltung .hs-verw-editor .hs-ag-form input[type=radio] { width: 17px; height: 17px; }
+
+/* Name und Logo der Firma (0.13.0): Vorschau wie die Kopfleiste */
+#heimstart-verwaltung .hs-verw-vorschau { display: flex; align-items: center; gap: 8px; max-width: 460px; min-height: 52px; margin: 14px 0 4px; padding: 6px 14px;
+  border: 1px solid var(--color-border); border-radius: var(--border-radius-large, 12px); background: var(--color-main-background); box-sizing: border-box; }
+#heimstart-verwaltung .hs-verw-vorschau-logo { flex: none; width: 34px; height: 34px; background: no-repeat left center / contain; }
+#heimstart-verwaltung .hs-verw-vorschau-name { font-size: 21px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heimstart-verwaltung .hs-verw-haken-zeile input { margin-top: 3px; }

@@ -97,6 +97,30 @@
 			ag_aufgaben_hinweis: "Les agents font une tâche à l'heure choisie, au plus une fois par jour (par exemple un rapport chaque matin). Ils travaillent alors avec les droits de la personne qui a créé la tâche, et seulement avec les droits fixes de l'agent. Chaque exécution utilise le modèle de langage comme une réponse dans le chat." }
 	};
 	Object.keys(TEXTE_AUFGABEN).forEach(function (l) { Object.keys(TEXTE_AUFGABEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AUFGABEN[l][k]; }); });
+	// Neu in 0.13.0: Name und Logo der Firma
+	var TEXTE_MARKE = {
+		de: { mk_titel: 'Name und Logo der Firma', mk_einleitung: 'Stehen oben links in der Kopfleiste, auf der Anmeldeseite und im Titel des Browser-Tabs. Gelten für alle Konten.',
+			mk_name: 'Firmenname', mk_name_speichern: 'Namen speichern', mk_name_leer: 'Bitte einen Namen eingeben.', mk_logo: 'Logo', mk_logo_waehlen: 'Logo hochladen …',
+			mk_logo_hinweis: 'SVG oder PNG, am besten mit durchsichtigem Hintergrund. Quer- und Hochformat gehen; ein dunkles, einfarbiges Logo wird im dunklen Modus von selbst hell.',
+			mk_logo_fehler: 'Das Logo ließ sich nicht speichern: {m}', mk_name_zeigen: 'Namen neben dem Logo zeigen', mk_name_zeigen_info: 'Ausschalten, wenn das Logo den Namen schon enthält.',
+			mk_vorschau: 'Vorschau', mk_design: 'Weitere Einstellungen zum Aussehen (Farben, Symbol im Browser-Tab)' },
+		en: { mk_titel: 'Company name and logo', mk_einleitung: 'Shown at the top left of the header, on the login page and in the title of the browser tab. They apply to all accounts.',
+			mk_name: 'Company name', mk_name_speichern: 'Save name', mk_name_leer: 'Please enter a name.', mk_logo: 'Logo', mk_logo_waehlen: 'Upload logo …',
+			mk_logo_hinweis: 'SVG or PNG, ideally with a transparent background. Landscape and portrait both work; a dark single-colour logo turns light by itself in dark mode.',
+			mk_logo_fehler: 'The logo could not be saved: {m}', mk_name_zeigen: 'Show the name next to the logo', mk_name_zeigen_info: 'Turn this off if the logo already contains the name.',
+			mk_vorschau: 'Preview', mk_design: 'More appearance settings (colours, icon in the browser tab)' },
+		es: { mk_titel: 'Nombre y logotipo de la empresa', mk_einleitung: 'Aparecen arriba a la izquierda en la barra superior, en la página de inicio de sesión y en el título de la pestaña del navegador. Se aplican a todas las cuentas.',
+			mk_name: 'Nombre de la empresa', mk_name_speichern: 'Guardar nombre', mk_name_leer: 'Introduce un nombre.', mk_logo: 'Logotipo', mk_logo_waehlen: 'Subir logotipo …',
+			mk_logo_hinweis: 'SVG o PNG, mejor con fondo transparente. Sirve en horizontal y en vertical; un logotipo oscuro de un solo color se vuelve claro por sí solo en el modo oscuro.',
+			mk_logo_fehler: 'No se pudo guardar el logotipo: {m}', mk_name_zeigen: 'Mostrar el nombre junto al logotipo', mk_name_zeigen_info: 'Desactívalo si el logotipo ya contiene el nombre.',
+			mk_vorschau: 'Vista previa', mk_design: 'Más ajustes de apariencia (colores, icono de la pestaña del navegador)' },
+		fr: { mk_titel: "Nom et logo de l'entreprise", mk_einleitung: "Affichés en haut à gauche de la barre, sur la page de connexion et dans le titre de l'onglet du navigateur. Valables pour tous les comptes.",
+			mk_name: "Nom de l'entreprise", mk_name_speichern: 'Enregistrer le nom', mk_name_leer: 'Saisis un nom.', mk_logo: 'Logo', mk_logo_waehlen: 'Téléverser le logo …',
+			mk_logo_hinweis: "SVG ou PNG, idéalement avec un fond transparent. Paysage ou portrait ; un logo sombre d'une seule couleur devient clair tout seul en mode sombre.",
+			mk_logo_fehler: "Le logo n'a pas pu être enregistré : {m}", mk_name_zeigen: 'Afficher le nom à côté du logo', mk_name_zeigen_info: 'À désactiver si le logo contient déjà le nom.',
+			mk_vorschau: 'Aperçu', mk_design: "Autres réglages de l'apparence (couleurs, icône de l'onglet du navigateur)" }
+	};
+	Object.keys(TEXTE_MARKE).forEach(function (l) { Object.keys(TEXTE_MARKE[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_MARKE[l][k]; }); });
 	function t(k) {
 		var tabelle = TEXTE[String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase()] || TEXTE.de;
 		return tabelle[k] !== undefined ? tabelle[k] : TEXTE.de[k];
@@ -566,10 +590,148 @@
 		}).catch(function () { ausgeben(ausgabe, t('speichern_fehler'), true); });
 	}
 
+	/*
+	 * Name und Logo der Firma (0.13.0, Matthias: „Der Firmenname und das Logo sollen vom Admin angepasst werden können“). Gespeichert wird
+	 * über die Schnittstelle der App theming (dieselbe wie unter „Design“), der Schalter „Namen zeigen“ bei heimstart (/marke). Danach lädt
+	 * diese Seite das Stylesheet /marke.css neu, die Kopfleiste zeigt die Änderung sofort.
+	 */
+	function markeBereich() {
+		var box = el('div', 'hs-verw-markenbox');
+		box.id = 'hs-verw-marke';
+		box.appendChild(el('h2', '', 'Heimstart – ' + t('mk_titel')));
+		box.appendChild(el('p', 'settings-hint', t('mk_einleitung')));
+
+		var vorschau = el('div', 'hs-verw-vorschau');
+		vorschau.setAttribute('aria-label', t('mk_vorschau'));
+		var vLogo = el('span', 'hs-verw-vorschau-logo');
+		var vName = el('span', 'hs-verw-vorschau-name');
+		vorschau.appendChild(vLogo);
+		vorschau.appendChild(vName);
+		box.appendChild(vorschau);
+
+		var nameFeld = el('label', 'hs-verw-feld');
+		nameFeld.appendChild(el('span', 'hs-verw-feldname', t('mk_name')));
+		var name = el('input');
+		name.type = 'text';
+		name.maxLength = 250;
+		name.autocomplete = 'organization';
+		nameFeld.appendChild(name);
+		box.appendChild(nameFeld);
+		var nameZeile = el('div', 'hs-verw-knoepfe');
+		var nameKnopf = el('button', 'primary', t('mk_name_speichern'));
+		nameKnopf.type = 'button';
+		nameZeile.appendChild(nameKnopf);
+		box.appendChild(nameZeile);
+
+		var logoFeld = el('div', 'hs-verw-feld');
+		logoFeld.appendChild(el('span', 'hs-verw-feldname', t('mk_logo')));
+		logoFeld.appendChild(el('span', 'hs-verw-info', t('mk_logo_hinweis')));
+		var datei = el('input');
+		datei.type = 'file';
+		datei.accept = '.svg,.png,.jpg,.jpeg,.webp,.gif,image/svg+xml,image/png,image/jpeg,image/webp,image/gif';
+		datei.hidden = true;
+		var logoKnopf = el('button', '', t('mk_logo_waehlen'));
+		logoKnopf.type = 'button';
+		logoKnopf.addEventListener('click', function () { datei.click(); });
+		var logoZeile = el('div', 'hs-verw-knoepfe');
+		logoZeile.appendChild(logoKnopf);
+		logoZeile.appendChild(datei);
+		logoFeld.appendChild(logoZeile);
+		box.appendChild(logoFeld);
+
+		var zeigen = el('label', 'hs-verw-label hs-verw-haken-zeile');
+		var zeigenBox = el('input');
+		zeigenBox.type = 'checkbox';
+		zeigen.appendChild(zeigenBox);
+		var zeigenText = el('span', 'hs-verw-text');
+		zeigenText.appendChild(el('span', '', t('mk_name_zeigen')));
+		zeigenText.appendChild(el('span', 'hs-verw-info', t('mk_name_zeigen_info')));
+		zeigen.appendChild(zeigenText);
+		box.appendChild(zeigen);
+
+		var ausgabe = el('p', 'hs-verw-ausgabe');
+		ausgabe.setAttribute('role', 'status');
+		box.appendChild(ausgabe);
+		var design = el('p', 'settings-hint');
+		var designLink = el('a', '', t('mk_design') + ' ↗');
+		designLink.href = adresse('/index.php/settings/admin/theming');
+		design.appendChild(designLink);
+		box.appendChild(design);
+		wurzel.appendChild(box);
+
+		function ausgeben(text, fehler) { ausgabe.textContent = text; ausgabe.className = 'hs-verw-ausgabe' + (fehler ? ' hs-verw-fehler' : ''); }
+		function zeigeStand(d) {
+			name.value = d.name || '';
+			zeigenBox.checked = d.nameZeigen !== false;
+			vName.textContent = d.nameZeigen !== false ? (d.name || '') : '';
+			vLogo.style.backgroundImage = d.logo ? 'url("' + d.logo + '")' : '';
+			vLogo.style.width = Math.round(Math.min(168, 34 * Math.max(1, d.verhaeltnis || 1))) + 'px';
+			// Die Kopfleiste dieser Seite gleich mitnehmen: das Stylesheet mit der neuen Adresse laden
+			var link = document.querySelector('link[href*="/heimstart/marke.css"]');
+			if (link && d.css && link.getAttribute('href') !== d.css) { link.setAttribute('href', d.css); }
+			// … und das Logo selbst: die Variablen kommen aus dem Stylesheet des Designs, das diese Seite nicht neu lädt
+			if (d.logo) {
+				document.body.style.setProperty('--image-logo', 'url("' + d.logo + '")');
+				document.body.style.setProperty('--image-logoheader', 'url("' + d.logo + '")');
+			}
+		}
+		function stand() {
+			return fetch(adresse('/apps/heimstart/marke'), { credentials: 'same-origin', headers: kopf() })
+				.then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+				.then(zeigeStand);
+		}
+		stand().catch(function () { ausgeben(t('speichern_fehler'), true); });
+
+		nameKnopf.addEventListener('click', function () {
+			var wert = name.value.trim();
+			if (!wert) { ausgeben(t('mk_name_leer'), true); name.focus(); return; }
+			nameKnopf.disabled = true;
+			fetch(adresse('/apps/theming/ajax/updateStylesheet'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify({ setting: 'name', value: wert }) })
+				.then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return stand(); })
+				.then(function () { ausgeben(t('gespeichert')); })
+				.catch(function () { ausgeben(t('speichern_fehler'), true); })
+				.then(function () { nameKnopf.disabled = false; });
+		});
+		datei.addEventListener('change', function () {
+			var f = datei.files && datei.files[0];
+			if (!f) { return; }
+			// Als Logo (Anmeldeseite, Startseite) und als Logo der Kopfleiste (öffentliche Freigaben und alles, was nicht marke.css liest)
+			function hochladen(schluessel) {
+				var form = new FormData();
+				form.append('key', schluessel);
+				form.append('image', f);
+				var h = kopf();
+				delete h['Content-Type'];   // der Browser setzt multipart mit Grenze selbst
+				return fetch(adresse('/apps/theming/ajax/uploadImage'), { method: 'POST', credentials: 'same-origin', headers: h, body: form })
+					.then(function (r) {
+						return r.json().catch(function () { return {}; }).then(function (d) {
+							if (!r.ok || (d && d.status && d.status !== 'success')) { throw new Error((d && d.data && d.data.message) || ('HTTP ' + r.status)); }
+						});
+					});
+			}
+			logoKnopf.disabled = true;
+			hochladen('logo')
+				.then(function () { return hochladen('logoheader'); })
+				.then(function () { return stand(); })
+				.then(function () { ausgeben(t('gespeichert')); })
+				.catch(function (e) { ausgeben(t('mk_logo_fehler').replace('{m}', e && e.message ? e.message : '?'), true); })
+				.then(function () { logoKnopf.disabled = false; datei.value = ''; });
+		});
+		zeigenBox.addEventListener('change', function () {
+			zeigenBox.disabled = true;
+			fetch(adresse('/apps/heimstart/marke'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify({ nameZeigen: zeigenBox.checked }) })
+				.then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+				.then(function (d) { zeigeStand(d); ausgeben(t('gespeichert')); })
+				.catch(function () { zeigenBox.checked = !zeigenBox.checked; ausgeben(t('speichern_fehler'), true); })
+				.then(function () { zeigenBox.disabled = false; });
+		});
+	}
+
 	function start() {
 		wurzel = document.getElementById('heimstart-verwaltung');
 		if (!wurzel) { return; }
-		wurzel.appendChild(el('h2', '', 'Heimstart – ' + t('titel')));
+		markeBereich();
+		wurzel.appendChild(el('h2', 'hs-verw-abstand2', 'Heimstart – ' + t('titel')));
 		wurzel.appendChild(el('p', 'settings-hint', t('einleitung')));
 		status = el('p', 'hs-verw-status', t('lade'));
 		status.setAttribute('role', 'status');

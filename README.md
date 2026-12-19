@@ -27,6 +27,8 @@ Außerdem bringt sie die Schrift **Quicksand** mit (OFL), die ein eigenes Theme 
 | `fonts/` | Quicksand als variable Schrift (Gewicht 300–700, Latein und Latein erweitert), Lizenz [OFL](fonts/OFL.txt) |
 | `img/intro.svg`, `img/intro-dunkel.svg` | Logo-Intro auf der Ladefläche (hell und dunkel): die Linien des Logos zeichnen sich gleichzeitig, das Logo pulsiert und blendet nach 2,2 s aus |
 | `img/app-dunkel.svg` | Symbol des Abschnitts „Heimstart“ in den Verwaltungs-Einstellungen |
+| `lib/Service/Marke.php`, `lib/Controller/MarkeController.php` | Seit 0.13.0: Name und Logo der Firma oben links und auf der Anmeldeseite (`/apps/heimstart/marke.css`, aus den Einstellungen des Designs) |
+| `lib/Service/Uebersicht.php`, `Nutzung.php`, `lib/Controller/KontenController.php`, `lib/Settings/Konten*.php`, `js/konten.js`, `css/konten.css` | Seit 0.13.0: Kontenübersicht für Administratoren (Speicher, zuletzt aktiv, KI-Nutzung, Sicherheit); Tabelle `hs_nutzung` zählt KI-Anfragen und Tokens je Konto und Tag |
 
 ## Verhalten wie auf dem iPhone (seit 0.7.0, 17.12.2026)
 
@@ -405,6 +407,54 @@ Anlass: das erste Konto der Firmen-Cloud für jemanden, der Spanisch spricht (Cl
 abgelehnt (LiteLLM: token), richtiger eingetragen, Leiste ohne Talk-Link, Antwort im Fenster der Kopfleiste. Firmen-Cloud (vorübergehendes
 Testkonto, danach gelöscht): `@Traductor` übersetzte, laut LiteLLM über den eigenen Key des Testkontos (zuletzt aktiv zur Zeit der Frage),
 neues Konto mit `deck/firstRun` = no.
+
+## Firmenname und Logo, Standard-Assistent, Kontenübersicht (seit 0.13.0, 19.12.2026)
+
+Wünsche von Matthias, 19.12.2026:
+
+- **Oben links Name und Logo der Firma statt „Cloud“**, vom Administrator änderbar. Beides kommt aus den Einstellungen des Designs (Nextcloud
+  „Theming“: Name, Logo). Der Administrator ändert es auf der Verwaltungsseite **Heimstart → Firmenname und Logo** (Vorschau, Name speichern,
+  Logo hochladen als SVG oder PNG, Schalter *Namen neben dem Logo zeigen* für Logos, die den Namen schon enthalten). `theme.sh` setzt Name und Logo
+  nur noch beim ersten Einrichten, danach bleibt die Wahl des Administrators stehen (siehe [../README.md](../README.md)).
+  `Marke.php` liefert dazu ein kleines Stylesheet `/apps/heimstart/marke.css` (auf jeder Seite, auch der Anmeldeseite; die Adresse ändert sich
+  mit jedem neuen Logo, darum ein Jahr im Cache): Name hinter dem Logo, Breite des Logos nach seinem Seitenverhältnis (34 px hoch, höchstens
+  168 px breit) und die Darstellung im dunklen Modus. Dafür schaut `Marke.php` einmal je Logo nach seinen Farben: **einfarbig dunkel** (wie
+  unser Logo) wird im dunklen Modus hell umgekehrt, **dunkle und bunte Teile gemischt** bekommt dort eine weiße Fläche, **bunt** bleibt, wie es ist.
+  Das Logo-Intro der Startseite zeichnet nur unser eigenes Logo nach (erkannt am SHA-1, Einstellung `heimstart/eigenes_logo` aus `theme.sh`);
+  ein fremdes Logo erscheint ruhig über den drei Ladepunkten, im dunklen Modus bei dunklen Teilen ebenfalls auf weißer Fläche.
+- **Geöffnete Dateien behalten die Kopfleiste.** Der Betrachter von Nextcloud (Markdown, Bilder, PDF …) legte sich über die ganze Seite und
+  versteckte die Kopfleiste, Euro-Office blendete sie aus. Jetzt beginnen beide unter der Kopfleiste, KI-Chat und App-Menü bleiben erreichbar
+  (Regeln in [../theme/apple-stil.css](../theme/apple-stil.css), „Geöffnete Dateien“). Den Knopf des Nextcloud-Assistenten in der Leiste des
+  Text-Editors blendet dieselbe Datei aus: Der Assistent ist über die Kopfleiste da.
+- **Der KI-Chat startet mit dem Standard-Assistenten.** Bisher war ohne OpenClaw der erste vorgefertigte Agent ausgewählt, und die Wahl blieb
+  über Gespräche hinweg stehen. Jetzt gibt es immer den Agenten 0 *Assistent*: über OpenClaw, wenn der Administrator ihn verbunden hat, sonst
+  eingebaut (das Sprachmodell mit den Rechten *Dateien lesen und ändern, Termine und Kontakte lesen, Wissen*, wie immer nie mehr als die
+  fragende Person). Jedes neue Gespräch beginnt mit ihm; einen anderen Agenten wählt man nur, wenn man will (Auswahl oben im Fenster oder
+  `@Name`).
+- **Kontenübersicht für Administratoren** (Verwaltung → *Kontenübersicht*): vier Kennzahlen (Konten und wie viele in 30 Tagen aktiv waren,
+  belegter Speicher mit freiem Platz auf der Platte, KI-Anfragen der letzten 30 Tage, Konten ohne Zwei-Faktor) und eine Tabelle je Konto,
+  sortierbar und filterbar:
+  - *Zuletzt aktiv* (Tag): letzte Anmeldung oder letzter Zugriff eines Geräts; nach 90 Tagen mit Hinweis „inaktiv“.
+  - *Speicher*: belegt (von Kontingent), dazu ein dünner Balken nach Art der Dateien (Dokumente, Bilder, Videos, Audio, Sonstiges), der Länge
+    nach im Verhältnis zum größten Konto; ein Klick klappt die Zahlen je Art auf (Texte, Tabellen, Präsentationen, PDF … mit Größe und Anzahl),
+    dazu Papierkorb und Versionen. Darunter die Team-Ordner.
+  - *KI, 30 Tage*: Fragen an Agenten und den Assistenten (heimstart zählt sie in `hs_nutzung`: eine Anfrage je Frage, Tokens je Aufruf des
+    Sprachmodells; über OpenClaw nur die Anfrage), Tokens der übrigen KI-Funktionen von Nextcloud (`openai_quota_usage`) und ob das Konto einen
+    eigenen Schlüssel hat.
+  - *Sicherheit*: Zwei-Faktor an oder aus, Zahl der öffentlichen Links, verbundene Geräte und Apps.
+
+  **Bewusst nicht drin:** Dateinamen, Inhalte, Gespräche, Uhrzeiten, ein Verlauf der Anwesenheit und der Status „online“. Jede Angabe hat einen
+  Zweck für die Verwaltung (Platz planen, verwaiste Konten finden, KI-Kosten, Sicherheitslücken); Anwesenheit dagegen wäre Kontrolle von
+  Verhalten und Leistung, in Deutschland mitbestimmungspflichtig (Betriebsrat), in Spanien und Frankreich ähnlich. Auch so zeigt die Seite
+  Angaben je Person; sie rät deshalb, das Team zu informieren und einen Betriebsrat einzubeziehen. `hs_nutzung` hält die Zahlen 400 Tage und
+  löscht sie mit dem Konto.
+
+**Geprüft** (19.12.2026, probe, headless Chrome, hell und dunkel): Upgrade mit Migration, Anmeldeseite und Kopfleiste mit „Example“ und Logo,
+Name und drei Test-Logos über die Verwaltungsseite (bunt im Querformat 102 px breit, einfarbig dunkles PNG im dunklen Modus umgekehrt, gemischtes
+SVG auf weißer Fläche, auch im Intro), Name aus und wieder an, die offene Seite übernimmt alles ohne Neuladen; Markdown, Word und Bild mit
+Kopfleiste, Chat darüber; ohne OpenClaw: Agent 0 eingebaut, beim Öffnen „Assistant“, nach Wahl eines Agenten setzt *Neues Gespräch* und
+Neuladen zurück, Frage nach den Dateien beantwortet (Werkzeug *Ordner ansehen*) und in der Übersicht als eine Anfrage gezählt; Übersicht
+sortiert, gefiltert und aufgeklappt.
 
 ## Weitere Änderungen in 0.8.0
 

@@ -50,6 +50,8 @@ body.hs-chat-ersetzt #notifications { display: none !important; }
   transition: transform 0.55s var(--hs-chat-feder), opacity 0.22s ease, visibility 0s linear 0.55s;
 }
 .hs-chat.hs-chat-offen { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+/* Über einer geöffneten Datei (Betrachter, z-index 9998; die Kopfleiste liegt dann bei 9999, apple-stil.css) */
+body:has(#viewer.modal-mask) .hs-chat { z-index: 10000; }
 .hs-chat.hs-chat-still { transition: none !important; }
 .hs-chat [hidden] { display: none !important; }
 
