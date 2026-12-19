@@ -7,6 +7,7 @@ namespace OCA\Heimstart\Controller;
 use OCA\Heimstart\AppInfo\Application;
 use OCA\Heimstart\Service\Agenten;
 use OCA\Heimstart\Service\Assistent;
+use OCA\Heimstart\Service\Aufgaben;
 use OCA\Heimstart\Service\Erklaerungen;
 use OCA\Heimstart\Service\Netz;
 use OCA\Heimstart\Service\Sprachmodell;
@@ -42,6 +43,7 @@ class AgentenController extends Controller {
 		private Netz $netz,
 		private IConfig $nutzerConfig,
 		private LoggerInterface $logger,
+		private Aufgaben $aufgaben,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -165,6 +167,7 @@ class AgentenController extends Controller {
 			'ordner' => $this->werkzeuge->ordnerName($uid),
 			'internet' => $this->agenten->internetFuerEigene(),
 			'suche' => $this->netz->sucheVerfuegbar(),
+			'aufgaben' => $this->aufgaben->max(),
 		]);
 	}
 
@@ -241,6 +244,7 @@ class AgentenController extends Controller {
 			'internet' => $this->agenten->internetFuerEigene(),
 			'sucheUrl' => $this->netz->sucheUrl(),
 			'streng' => $this->agenten->streng(),
+			'aufgabenMax' => $this->aufgaben->max(),
 			'gruppen' => $this->gruppenListe(null),
 			'vorgefertigte' => array_map(fn (array $a): array => $this->zeigenVerwaltung($a), $this->agenten->vorgefertigte()),
 			'openclaw' => ['verbunden' => $this->assistent->konfiguriert(), 'ziele' => $this->assistent->ziele()],
@@ -249,7 +253,7 @@ class AgentenController extends Controller {
 
 	/** Verwaltungsseite speichern; ein leerer Schlüssel lässt den alten unverändert */
 	public function verwaltungSpeichern(string $url = '', string $key = '', string $modell = '', string $denken = '', bool $eigene = true, bool $teilen = true, array $werkzeugeEigene = [],
-		?string $internet = null, ?string $sucheUrl = null, ?string $streng = null): DataResponse {
+		?string $internet = null, ?string $sucheUrl = null, ?string $streng = null, ?int $aufgabenMax = null): DataResponse {
 		$url = trim($url);
 		if ($url !== '' && preg_match('#^https?://[^\s/]+(/\S*)?$#', $url) !== 1) {
 			return new DataResponse(['fehler' => 'adresse'], Http::STATUS_BAD_REQUEST);
@@ -265,6 +269,9 @@ class AgentenController extends Controller {
 		}
 		if ($streng !== null) {
 			$this->config->setValueString(Application::APP_ID, 'agenten_streng', in_array($streng, Agenten::STRENG, true) ? $streng : 'alle');
+		}
+		if ($aufgabenMax !== null) {
+			$this->config->setValueInt(Application::APP_ID, 'aufgaben_max', in_array($aufgabenMax, Aufgaben::STUFEN, true) ? $aufgabenMax : 5);
 		}
 		$this->config->setValueString(Application::APP_ID, 'agenten_url', rtrim($url, '/'));
 		if (trim($key) !== '') {

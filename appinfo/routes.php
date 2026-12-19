@@ -39,6 +39,13 @@ return [
 		['name' => 'agenten#entwurf', 'url' => '/agenten/entwurf', 'verb' => 'POST'],
 		['name' => 'agenten#aendern', 'url' => '/agenten/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
 		['name' => 'agenten#loeschen', 'url' => '/agenten/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
+		// 0.11.0: wiederkehrende Aufgaben
+		['name' => 'aufgaben#liste', 'url' => '/aufgaben', 'verb' => 'GET'],
+		['name' => 'aufgaben#anlegen', 'url' => '/aufgaben', 'verb' => 'POST'],
+		['name' => 'aufgaben#aendern', 'url' => '/aufgaben/{id}', 'verb' => 'PUT', 'requirements' => ['id' => '\\d+']],
+		['name' => 'aufgaben#loeschen', 'url' => '/aufgaben/{id}', 'verb' => 'DELETE', 'requirements' => ['id' => '\\d+']],
+		['name' => 'aufgaben#aktiv', 'url' => '/aufgaben/{id}/aktiv', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
+		['name' => 'aufgaben#jetzt', 'url' => '/aufgaben/{id}/jetzt', 'verb' => 'POST', 'requirements' => ['id' => '\\d+']],
 		['name' => 'store#alle', 'url' => '/store/alle', 'verb' => 'GET'],
 		['name' => 'store#freigeben', 'url' => '/store/freigabe', 'verb' => 'POST'],
 	],

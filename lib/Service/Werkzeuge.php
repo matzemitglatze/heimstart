@@ -47,6 +47,15 @@ use Psr\Log\LoggerInterface;
  *   Fehlermeldung einschleusen, die seine Eingabe wiederholt („Zeitangabe nicht verstanden: „https://…““), auf probe nachgewiesen.
  * - **Strenger Schutz** (Agenten::strengFuer): Hat der Agent in diesem Gespräch Daten aus der Cloud gelesen (PRIVAT), lehnen die
  *   Web-Werkzeuge ab. $k['gelesen'] und $k['netz'] merken für die Antwort, was in diesem Lauf passiert ist.
+ *
+ * Seit 0.11.0 (19.12.2026):
+ * - **Aufgabe vorschlagen** (aufgabe_vorschlagen): Wünscht sich die Person etwas regelmäßig, schlägt der Agent eine wiederkehrende Aufgabe vor;
+ *   sie erscheint als Karte im Chat und entsteht erst mit „Anlegen“ (Aufgaben.php). War im Gespräch schon von Daten aus der Cloud die Rede,
+ *   wird die Aufgabe als privat markiert (kein Internet bei ihren Läufen, strenger Schutz).
+ * - Im Hintergrund ($k['hintergrund'], Lauf einer Aufgabe per Cron) holt kontakteSuchen die Adressbücher selbst für genau dieses Konto: Der
+ *   gemeinsame Kontakte-Manager von Nextcloud lädt die Adressbücher einmal je Prozess, für das Konto, das gerade angemeldet ist. Ein
+ *   Cron-Durchgang arbeitet Aufgaben mehrerer Konten ab: Auf probe fand daniel danach einen Kontakt aus emmas Adressbuch (19.12.2026
+ *   gemessen). Ein eigener Manager je Lauf sieht nur die Adressbücher dieses Kontos (daniel: 0 Treffer).
  */
 class Werkzeuge {
 	/** Gruppe => Werkzeuge (Reihenfolge = Anzeige) */
@@ -87,7 +96,13 @@ class Werkzeuge {
 		private Aenderungen $aenderungen,
 		private Anfragen $anfragen,
 		private IAppConfig $appConfig,
+		private Aufgaben $wiederkehrend,
 	) {
+	}
+
+	/** Gibt es wiederkehrende Aufgaben (Einstellung des Administrators)? */
+	public function aufgabenAn(): bool {
+		return $this->wiederkehrend->an();
 	}
 
 	/** Gibt es Context Chat (Wissen über alle Dateien, die das Konto lesen darf)? */
@@ -167,6 +182,19 @@ class Werkzeuge {
 			$liste[] = ['type' => 'function', 'function' => ['name' => $name, 'description' => $text,
 				'parameters' => ['type' => 'object', 'properties' => (object)$eigenschaften, 'required' => $pflicht]]];
 		}
+		if (($k['aufgaben'] ?? false) && ($k['chat'] ?? 0) > 0) {
+			$liste[] = ['type' => 'function', 'function' => ['name' => 'aufgabe_vorschlagen',
+				'description' => 'Propose a recurring task when the user wants something done regularly (for example: "every morning write me a report on data security news"). '
+					. 'The user sees a card with the task and creates it with one click. After that, YOU run the task text automatically at the chosen time, without the user present, '
+					. 'and the result appears in its own conversation. At most once a day. Write the text as a complete, self-contained request to yourself in the user\'s language.',
+				'parameters' => ['type' => 'object', 'properties' => (object)[
+					'titel' => ['type' => 'string', 'description' => 'Short title in the user\'s language, e.g. "Data security news"'],
+					'text' => ['type' => 'string', 'description' => 'What to do on each run, in the user\'s language, at most ' . Aufgaben::MAX_TEXT . ' characters'],
+					'rhythmus' => ['type' => 'string', 'enum' => Aufgaben::RHYTHMEN, 'description' => 'taeglich = every day, werktags = Monday to Friday, woechentlich = once a week, monatlich = once a month'],
+					'tag' => ['type' => 'integer', 'description' => 'For woechentlich: weekday 1 (Monday) to 7 (Sunday). For monatlich: day of the month 1 to 28. Otherwise leave out.'],
+					'zeit' => ['type' => 'string', 'description' => 'Local time HH:MM (24 hours), e.g. 07:00'],
+				], 'required' => ['titel', 'text', 'rhythmus', 'zeit']]]];
+		}
 		if ($anfragbar !== [] && ($k['chat'] ?? 0) > 0) {
 			$namen = ['dateien_lesen' => 'read files', 'dateien_anlegen' => 'create new files', 'dateien_aendern' => 'change existing files (each change confirmed by the user)',
 				'termine_lesen' => 'read events', 'termine_anlegen' => 'add events', 'kontakte_lesen' => 'read contacts', 'wissen' => 'ask the knowledge search over all files',
@@ -228,6 +256,9 @@ class Werkzeuge {
 		if ($name === 'recht_anfragen' && ($k['anfragbar'] ?? []) !== [] && ($k['chat'] ?? 0) > 0) {
 			$erlaubt[] = 'recht_anfragen';
 		}
+		if ($name === 'aufgabe_vorschlagen' && ($k['aufgaben'] ?? false) && ($k['chat'] ?? 0) > 0) {
+			$erlaubt[] = 'aufgabe_vorschlagen';
+		}
 		if (!in_array($name, $erlaubt, true)) {
 			return ['inhalt' => json_encode(['fehler' => 'Dieses Werkzeug hat der Agent nicht.']), 'spur' => $spur];
 		}
@@ -252,10 +283,11 @@ class Werkzeuge {
 				'datei_anlegen' => $this->dateiAnlegen($uid, (string)($a['name'] ?? ''), (string)($a['inhalt'] ?? '')),
 				'termine_lesen' => $this->termineLesen($uid, (string)($a['von'] ?? ''), (string)($a['bis'] ?? ''), (string)($a['suche'] ?? '')),
 				'termin_anlegen' => $this->terminAnlegen($uid, $a),
-				'kontakte_suchen' => $this->kontakteSuchen((string)($a['suche'] ?? '')),
+				'kontakte_suchen' => $this->kontakteSuchen((string)($a['suche'] ?? ''), $uid, !empty($k['hintergrund'])),
 				'wissen_fragen' => $this->wissenFragen($uid, (string)($a['frage'] ?? '')),
 				'datei_aendern' => $this->dateiAendern($uid, $a, $k),
 				'recht_anfragen' => $this->rechtAnfragen($uid, $a, $k),
+				'aufgabe_vorschlagen' => $this->aufgabeVorschlagen($uid, $a, $k),
 				'web_suchen' => [$this->netz->suchen((string)($a['suche'] ?? ''), $k), mb_substr(trim((string)($a['suche'] ?? '')), 0, 60)],
 				'seite_lesen' => $this->seiteLesen((string)($a['adresse'] ?? ''), $k),
 			};
@@ -631,13 +663,13 @@ class Werkzeuge {
 	// ---------- Kontakte ----------
 
 	/** @return array{0: array<string, mixed>, 1: string} */
-	private function kontakteSuchen(string $suche): array {
+	private function kontakteSuchen(string $suche, string $uid, bool $hintergrund = false): array {
 		$suche = trim($suche);
 		if (mb_strlen($suche) < 2) {
 			throw new WerkzeugFehler('Bitte mindestens 2 Zeichen suchen.');
 		}
 		$liste = [];
-		foreach ($this->kontakte->search($suche, ['FN', 'EMAIL', 'ORG', 'TEL', 'NICKNAME'], ['limit' => 20]) as $k) {
+		foreach ($this->kontakteFuer($uid, $hintergrund)->search($suche, ['FN', 'EMAIL', 'ORG', 'TEL', 'NICKNAME'], ['limit' => 20]) as $k) {
 			$mehr = static fn ($w): array => array_values(array_filter(array_map(static fn ($x) => is_array($x) ? (string)($x['value'] ?? '') : (string)$x, is_array($w) ? $w : [$w])));
 			$liste[] = array_filter([
 				'name' => (string)($k['FN'] ?? ''),
@@ -647,6 +679,24 @@ class Werkzeuge {
 			], static fn ($v): bool => $v !== '' && $v !== []);
 		}
 		return [['kontakte' => array_slice($liste, 0, 20), 'anzahl' => count($liste)], $suche];
+	}
+
+	/**
+	 * Im Chat der Kontakte-Manager der Sitzung (gehört dem angemeldeten Konto). Im Hintergrund ein eigener nur für $uid (0.11.0): Der gemeinsame
+	 * lädt die Adressbücher nur einmal je Prozess, und ein Cron-Durchgang arbeitet für mehrere Konten nacheinander (sonst Leck zwischen Konten).
+	 */
+	private function kontakteFuer(string $uid, bool $hintergrund): IKontakte {
+		if (!$hintergrund) {
+			return $this->kontakte;
+		}
+		if (!class_exists(\OC\ContactsManager::class) || !class_exists(\OCA\DAV\CardDAV\ContactsManager::class)) {
+			throw new WerkzeugFehler('Contacts cannot be searched in scheduled tasks on this server.');
+		}
+		$cm = new \OC\ContactsManager();
+		$dav = \OCP\Server::get(\OCA\DAV\CardDAV\ContactsManager::class);
+		$dav->setupContactsProvider($cm, $uid, $this->urls);
+		$dav->setupSystemContactsProvider($cm, $uid, $this->urls);
+		return $cm;
 	}
 
 	// ---------- Wissen (Context Chat, mit den Rechten des Kontos) ----------
@@ -760,6 +810,34 @@ class Werkzeuge {
 		return [['angefragt' => true, 'hinweis' => 'The user now sees a card with buttons below your answer (allow for this conversation'
 			. (!empty($k['eigen']) ? ', allow always' : '') . ', or no). Stop here: tell them in one short sentence what you need and why. '
 			. 'Do not quote or invent button labels. Do not pretend you did the task. When they allow it, you will continue automatically.'], $recht];
+	}
+
+	// ---------- Wiederkehrende Aufgabe vorschlagen (0.11.0) ----------
+
+	/** @return array{0: array<string, mixed>, 1: string} */
+	private function aufgabeVorschlagen(string $uid, array $a, array &$k): array {
+		if (($k['aufgabeVorschlaege'] ?? 0) >= 1) {
+			throw new WerkzeugFehler('Only one task proposal per answer. Wait for the user.');
+		}
+		$max = $this->wiederkehrend->max();
+		if ($this->wiederkehrend->anzahl($uid) >= $max) {
+			throw new WerkzeugFehler('The user already has the maximum of ' . $max . ' recurring tasks. Tell them they can delete or change one in the chat under "Tasks" first.');
+		}
+		$p = Aufgaben::pruefen($a);
+		if (is_string($p)) {
+			throw new WerkzeugFehler(match ($p) {
+				'text_fehlt' => 'The task text is missing.',
+				'zu_lang' => 'The text (max. ' . Aufgaben::MAX_TEXT . ' characters) or the title (max. ' . Aufgaben::MAX_TITEL . ') is too long.',
+				'rhythmus' => 'rhythmus must be one of: ' . implode(', ', Aufgaben::RHYTHMEN) . '.',
+				'tag' => 'tag is needed: weekday 1-7 for woechentlich, day of the month 1-28 for monatlich.',
+				default => 'zeit must be a local time HH:MM, e.g. 07:00.',
+			});
+		}
+		$this->anfragen->anlegen((int)$k['chat'], (int)($k['nachricht'] ?? 0), $uid, (int)($k['agent']['id'] ?? 0), 'aufgabe',
+			$p + ['privat' => !empty($k['privat']) || !empty($k['gelesen'])]);
+		$k['aufgabeVorschlaege'] = ($k['aufgabeVorschlaege'] ?? 0) + 1;
+		return [['vorgeschlagen' => true, 'hinweis' => 'The user now sees a card with the task and a button to create it. It is NOT created yet: do not say it is done or set up. '
+			. 'Tell them in one or two sentences what you will do and when, once they create it; do not quote button labels and do not do the task now unless they asked for it.'], $p['titel']];
 	}
 
 	// ---------- Internet ----------

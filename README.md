@@ -311,6 +311,66 @@ suchte nach dem Lesen noch: Ich hatte die Einstellung Sekunden vorher per `occ` 
 occ config:app:set heimstart agenten_streng --value alle    # alle (Vorgabe) | immer | aus
 ```
 
+## Wiederkehrende Aufgaben (seit 0.11.0, 19.12.2026)
+
+Wunsch von Matthias (18.12.2026): Einem Agenten wiederkehrende Aufgaben geben, zum Beispiel *jeden Morgen einen Bericht über aktuelle Nachrichten
+zur Datensicherheit schreiben*.
+
+**So sieht es aus:**
+
+- **Anlegen** im Chat-Fenster unter *Gespräche → Wiederkehrende Aufgaben → Neue Aufgabe*: Agent, Titel, was er jedes Mal tun soll, wann
+  (täglich, werktags, wöchentlich an einem Wochentag, monatlich an Tag 1–28) und Uhrzeit. Oder einfach im Chat fragen („Schick mir jeden
+  Werktag um 7:30 …“): Der Agent schlägt die Aufgabe als Karte vor, *Aufgabe anlegen* legt sie an.
+- **Ergebnisse** kommen in ein eigenes Gespräch je Aufgabe. Oben steht eine Zeile mit Rhythmus und nächstem Termin, der Text der Aufgabe ist auf
+  drei Zeilen eingeklappt. Ein Punkt am Chat-Symbol zeigt neue Ergebnisse (die Glocke ist ja ausgeblendet), dazu kommt eine Nextcloud-Benachrichtigung
+  (Handy, Desktop-Programm), deren Link das Gespräch öffnet (`#hs-chat-<id>`). Öffnen nimmt Punkt und Benachrichtigung weg.
+- **In der Liste:** Jetzt ausführen (zum Ausprobieren, ohne Benachrichtigung, der Termin bleibt), Pausieren, Bearbeiten, Löschen (zweimal klicken;
+  das Gespräch mit Ergebnissen bleibt, ein leeres nicht).
+
+**Regeln** (von Claude entschieden, nicht von Matthias vorgegeben; jede lässt sich ändern):
+
+- **Höchstens einmal am Tag** je Aufgabe und **höchstens 5 Aufgaben je Konto** (Verwaltungsseite: Aus, 3, 5, 10; `aufgaben_max`). Jeder Lauf belegt das
+  Sprachmodell wie eine Antwort im Chat; ein Bericht mit Websuche dauerte auf probe 22 bis 38 s (Messung).
+- **Nur Agenten mit Unterbau Nextcloud.** Der Assistent (OpenClaw) hat in OpenClaw eigene Zeitpläne.
+- **Rechte:** Der Agent arbeitet mit den Rechten der Person, die die Aufgabe angelegt hat, aber **nur mit seinen festen Rechten**: Was die Person in einem
+  Gespräch erlaubt hat, gilt nicht, und anfragen kann er nichts (es ist niemand da). Änderungen an Dateien bleiben Vorschläge im Gespräch der Aufgabe.
+- **Gedächtnis:** Der Agent sieht bei jedem Lauf nur sein letztes Ergebnis dieser Aufgabe, damit er Neues statt Wiederholungen berichtet. Enthielt es
+  Daten aus der Cloud, sieht er es nicht (sonst sperrte der strenge Schutz das Internet für alle weiteren Läufe).
+- **Strenger Schutz bleibt dicht:** Schlägt ein Agent eine Aufgabe in einem Gespräch vor, in dem schon Daten aus der Cloud gelesen waren, ist die
+  Aufgabe *privat*: Ihre Läufe bekommen kein Internet. Sonst könnte ein Agent private Daten in den Text einer Aufgabe schreiben und sie später ohne
+  Schutz in eine Suche tragen. Auf probe genau so passiert (Messung): Der Agent schrieb die E-Mail-Adresse eines Kontakts in den Aufgabentext, der
+  Lauf blieb ohne Internet. Schreibt die Person den Text selbst um, fällt die Markierung weg.
+- **Zeit:** in der Zeitzone des Kontos; liegt die Uhrzeit in der Lücke der Sommerzeit, läuft die Aufgabe eine Stunde später. Verpasste Termine
+  (Server aus) holt der nächste Durchgang einmal nach. Nach drei Fehlschlägen in Folge pausiert die Aufgabe (mit Benachrichtigung), ebenso sofort,
+  wenn es den Agenten für die Person nicht mehr gibt.
+
+**Technik:** Tabelle `hs_aufgaben` (dazu `hs_chats.ungelesen`), Hintergrundjob `BackgroundJob/Aufgaben` bei jedem Cron-Durchgang (Nextcloud muss
+`cron` als Hintergrund-Modus haben; probe und Familien-Cloud haben es), nie zwei Durchgänge gleichzeitig, je Durchgang höchstens 5 Aufgaben und nach
+150 s keine neue mehr. Eine Sperre je Aufgabe verhindert doppelte Läufe; der nächste Termin wird vor dem Lauf gesetzt, damit ein abgebrochener Lauf
+nicht immer wieder startet.
+
+**Kontakte im Hintergrund:** Der gemeinsame Kontakte-Manager von Nextcloud lädt die Adressbücher einmal je Prozess, für das Konto, das gerade gesetzt
+ist. Ein Cron-Durchgang arbeitet Aufgaben mehrerer Konten ab: Im Kontrollversuch auf probe fand daniel danach einen Kontakt aus emmas Adressbuch
+(Messung). Darum baut heimstart im Hintergrund je Lauf einen eigenen Manager nur für dieses Konto. Mit ihm, und für Dateien und Termine (die immer nach
+dem Konto fragen), fand daniel im selben Prozess nichts von emma (Messung).
+
+**Geprüft** (probe, 18. und 19.12.2026, Testmandant mit erfundenen Daten):
+
+- Ohne Zutun (in einer Arbeitspause über Nacht) lief die Aufgabe „Nachrichten zur Datensicherheit“ planmäßig um 07:00:53 Uhr; der zweite Bericht
+  beginnt mit „neu seit gestern“ und nennt andere Meldungen. Benachrichtigung, Punkt und Link funktionierten; Öffnen nahm beide weg.
+- Vorschlag im Chat: „jeden Werktag um 7:30 …“ ergab eine Karte mit *werktags 07:30* (7,1 s); *Anlegen* legte die Aufgabe an, ein zweiter Klick wurde abgelehnt.
+- Kontakte im Hintergrund: Aufgaben von emma und daniel im selben Cron-Durchgang (7 s): emma fand ihren Testkontakt, daniel „nicht gefunden“.
+- 22 feste Prüfungen: nächste Termine (werktags, Sonntag, 28. Februar, Sommer- und Winterzeit, andere Zeitzone), Eingaben, Pause nach drei Fehlern,
+  Sperre, fehlender Agent mit Benachrichtigung. Dazu über die API: Eingabefehler, Grenze von 5, fremde Aufgaben (404), Aus-Schalter (409, kein Werkzeug).
+- Oberfläche in Deutsch, Englisch, Spanisch und Französisch (headless Chrome): Punkt, Sprung aus der Benachrichtigung, Liste, Formular, Anlegen,
+  Bearbeiten, Pausieren, Löschen, Jetzt ausführen, Karte; keine Fehler im Browser.
+
+Nebenbei behoben: Nummerierte Punkte mit Leerzeilen dazwischen (typisch für Berichte) begannen im Chat jeweils wieder bei „1.“.
+
+```bash
+occ config:app:set heimstart aufgaben_max --value 5 --type integer   # 0 (aus) | 3 | 5 (Vorgabe) | 10
+```
+
 ## Weitere Änderungen in 0.8.0
 
 - **Logo-Intro nur beim Ankommen:** Beim Klick auf „Cloud“ in der Kopfleiste (oder jedem späteren Aufruf der Startseite) fällt das Logo weg, nur die Fläche in Hintergrundfarbe blendet aus. Das Intro läuft nach

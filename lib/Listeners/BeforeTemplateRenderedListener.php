@@ -6,6 +6,7 @@ namespace OCA\Heimstart\Listeners;
 
 use OCA\Heimstart\AppInfo\Application;
 use OCA\Heimstart\Service\Assistent;
+use OCA\Heimstart\Service\Chats;
 use OCA\Heimstart\Service\Freigabe;
 use OCA\Heimstart\Service\Sprachmodell;
 use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
@@ -152,14 +153,26 @@ class BeforeTemplateRenderedListener implements IEventListener {
 				'assistent' => $assistentDa,
 				'tageAktiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_aktiv', 30),
 				'tageArchiv' => $konfig->getValueInt(Application::APP_ID, 'chat_tage_archiv', 90),
+				// Gespräche mit neuen Ergebnissen wiederkehrender Aufgaben (Punkt am Chat-Symbol, 0.11.0)
+				'ungelesen' => $this->ungelesen(),
 			]);
 			Util::addStyle(Application::APP_ID, 'chat');
 			Util::addStyle(Application::APP_ID, 'agenteditor');
 			Util::addScript(Application::APP_ID, 'erklaerung');
 			Util::addScript(Application::APP_ID, 'agenteditor');
+			Util::addScript(Application::APP_ID, 'aufgaben');
 			Util::addScript(Application::APP_ID, 'chat');
 		} catch (\Throwable $e) {
 			// nie eine Seite wegen des Chats brechen
+		}
+	}
+
+	private function ungelesen(): int {
+		try {
+			$nutzer = Server::get(IUserSession::class)->getUser();
+			return $nutzer === null ? 0 : Server::get(Chats::class)->anzahlUngelesen($nutzer->getUID());
+		} catch (\Throwable $e) {
+			return 0;   // etwa vor dem Update der Datenbank
 		}
 	}
 

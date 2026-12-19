@@ -441,11 +441,62 @@ body.hs-chat-ersetzt #notifications { display: none !important; }
 .hs-chat-at-name { flex: none; font-weight: 600; }
 .hs-chat-at-info { min-width: 0; font-size: 12.5px; color: var(--color-text-maxcontrast); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Wiederkehrende Aufgaben (0.11.0): Punkt am Symbol, Eintrag in der Liste, Zeile im Gespräch, Karte, Liste und Formular (aufgaben.js) */
+.hs-chat-knopfbox .hs-chat-knopf { position: relative; }
+.hs-chat-punkt { display: none; position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-error, #e9322d); box-shadow: 0 0 0 2px var(--color-background-plain, var(--color-primary, #00679e)); pointer-events: none; }
+.hs-chat-knopf.hat-neues .hs-chat-punkt { display: block; animation: hs-chat-punkt 0.5s var(--hs-chat-feder, ease-out) both; }
+@keyframes hs-chat-punkt { from { transform: scale(0); } to { transform: scale(1); } }
+.hs-chat .hs-chat-aufgabeneintrag {
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 0; margin: 6px 0 2px; padding: 10px 12px; border: 0; border-radius: 14px;
+  background: color-mix(in srgb, var(--color-primary-element, #0082c9) 8%, transparent); color: var(--color-main-text); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer;
+  transition: background 0.15s ease, transform 0.35s var(--hs-chat-feder);
+}
+.hs-chat .hs-chat-aufgabeneintrag:hover { background: color-mix(in srgb, var(--color-primary-element, #0082c9) 15%, transparent); }
+.hs-chat .hs-chat-aufgabeneintrag:active { transform: scale(0.98); transition-duration: 0.08s; }
+.hs-chat-aufgabeneintrag svg { flex: none; width: 20px; height: 20px; color: var(--color-primary-element, #0082c9); }
+.hs-chat-zeile.ist-ungelesen .hs-chat-zeile-titel { font-weight: 800; }
+.hs-chat-zeile-neu { position: absolute; right: 14px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: var(--color-primary-element, #0082c9); transform: translateY(-50%); transition: opacity 0.15s ease; }
+.hs-chat-zeile:hover .hs-chat-zeile-neu, .hs-chat-zeile:focus-within .hs-chat-zeile-neu { opacity: 0; }
+@media (hover: none) { .hs-chat-zeile-neu { right: auto; left: 4px; } }
+.hs-chat-zeile-titel.hat-uhr svg { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; color: var(--color-text-maxcontrast); }
+.hs-chat .hs-chat-aufgabenzeile {
+  align-self: center; display: flex; align-items: center; gap: 6px; max-width: 100%; box-sizing: border-box; min-height: 0; margin: 0 0 4px; padding: 5px 12px; border: 0; border-radius: 999px;
+  background: var(--color-background-dark, rgba(127, 127, 127, 0.1)); color: var(--color-text-maxcontrast); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.hs-chat .hs-chat-aufgabenzeile:hover { background: var(--color-background-hover, rgba(127, 127, 127, 0.16)); color: var(--color-main-text); }
+.hs-chat-aufgabenzeile svg { flex: none; width: 14px; height: 14px; }
+.hs-chat-aufgabenzeile span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-chat-blase.hs-chat-blase-aufgabe { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.hs-chat-blase.hs-chat-blase-aufgabe.ist-offen { display: block; -webkit-line-clamp: unset; }
+.hs-chat-blase.hs-chat-blase-aufgabe:focus-visible { outline: 2px solid var(--color-main-text); outline-offset: 2px; }
+.hs-chat-anfrage-wann { font-size: 13px; color: var(--color-text-maxcontrast); }
+.hs-chat-anfrage-aufgabentext { max-height: 9.5em; overflow-y: auto; white-space: pre-wrap; }
+.hs-chat-anfrage.ist-angelegt .hs-chat-anfrage-status { color: var(--color-success-text, #2d7b41); }
+.hs-chat .hs-au-neu { margin: 6px 0 8px; }
+.hs-au-plus { flex: none; width: 20px; margin: 0 8px; font-size: 22px; font-weight: 400; line-height: 1; text-align: center; }
+.hs-chat .hs-au-zeile .hs-chat-zeile-haupt { flex-direction: row; align-items: center; gap: 12px; padding: 8px 10px; }
+.hs-chat .hs-au-zeile .hs-chat-zeile-haupt > .hs-ag-symbol { position: static; transform: none; flex: none; }
+.hs-au-ohne { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--color-background-dark, rgba(127, 127, 127, 0.18)); }
+.hs-au-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hs-au-stand { font-size: 12.5px; color: var(--color-text-maxcontrast); }
+.hs-au-warnung { font-size: 12.5px; color: var(--color-warning-text, #8a5a00); }
+.hs-au-zeile.ist-pausiert .hs-ag-symbol, .hs-au-zeile.ist-pausiert .hs-chat-zeile-titel { opacity: 0.55; }
+.hs-chat .hs-chat-ikon.ist-scharf { background: var(--color-error, #d33); color: #fff; }
+.hs-au-reihe { display: flex; flex-wrap: wrap; gap: 8px; }
+.hs-au-reihe select, .hs-au-reihe input { flex: 1 1 130px; width: auto !important; }
+.hs-au-form input[type=time] {
+  box-sizing: border-box; min-height: 0; height: auto; margin: 0; padding: 8px 11px; border: 1px solid var(--color-border-maxcontrast, rgba(127, 127, 127, 0.5)); border-radius: 10px;
+  background: var(--color-main-background); color: var(--color-main-text); font: inherit; font-size: 14px; line-height: 1.4;
+}
+.hs-au-form input[type=time]:focus { outline: 2px solid var(--color-primary-element, #0082c9); outline-offset: -1px; border-color: transparent; }
+.hs-au-form [hidden] { display: none !important; }
+
 @media (max-width: 700px) {
   .hs-chat { top: var(--header-height, 50px); right: 0; left: 0; bottom: 0; width: auto; border-radius: 20px 20px 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hs-chat, .hs-chat-knopf, .hs-chat-ikon, .hs-chat-senden, .hs-chat-chip, .hs-chat-vorschlag, .hs-chat-agentwahl, .hs-chat-agent-neu, .hs-chat-anfrage-knopf, .hs-chat-details-los { transition: none !important; }
+  .hs-chat, .hs-chat-knopf, .hs-chat-ikon, .hs-chat-senden, .hs-chat-chip, .hs-chat-vorschlag, .hs-chat-agentwahl, .hs-chat-agent-neu, .hs-chat-anfrage-knopf, .hs-chat-details-los, .hs-chat-aufgabeneintrag { transition: none !important; }
+  .hs-chat-knopf.hat-neues .hs-chat-punkt { animation: none; }
   .hs-chat-at { animation: none; }
   .hs-chat-nachricht.hs-chat-neu { animation: none; }
   .hs-chat-punkte span { animation-duration: 2.4s; }

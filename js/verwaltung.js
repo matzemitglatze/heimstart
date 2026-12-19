@@ -85,6 +85,18 @@
 			ag_streng_hinweis: "Dès que des données du cloud ont été lues dans une conversation (fichiers, agenda, contacts, connaissances, un fichier ouvert, réponses de l'assistant), les agents n'y ouvrent plus de pages web. Ainsi une page piégée ne peut pas faire sortir de données. Pour une recherche web ensuite, on commence une nouvelle conversation." }
 	};
 	Object.keys(TEXTE_INTERNET).forEach(function (l) { Object.keys(TEXTE_INTERNET[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_INTERNET[l][k]; }); });
+	// Neu in 0.11.0: wiederkehrende Aufgaben (wie viele je Konto, 0 = aus)
+	var TEXTE_AUFGABEN = {
+		de: { ag_aufgaben: 'Wiederkehrende Aufgaben', ag_aufgaben_max: 'Aufgaben je Konto', ag_aufgaben_aus: 'Aus',
+			ag_aufgaben_hinweis: 'Agenten erledigen eine Aufgabe zur eingestellten Zeit, höchstens einmal am Tag (zum Beispiel jeden Morgen einen Bericht). Sie arbeiten dann mit den Rechten der Person, die die Aufgabe angelegt hat, nur mit den festen Rechten des Agenten. Jeder Lauf belegt das Sprachmodell wie eine Antwort im Chat.' },
+		en: { ag_aufgaben: 'Recurring tasks', ag_aufgaben_max: 'Tasks per account', ag_aufgaben_aus: 'Off',
+			ag_aufgaben_hinweis: 'Agents do a task at the set time, at most once a day (for example a report every morning). They then work with the permissions of the person who created the task, and only with the agent\'s fixed permissions. Each run uses the language model like a reply in the chat.' },
+		es: { ag_aufgaben: 'Tareas periódicas', ag_aufgaben_max: 'Tareas por cuenta', ag_aufgaben_aus: 'Desactivadas',
+			ag_aufgaben_hinweis: 'Los agentes hacen una tarea a la hora fijada, como mucho una vez al día (por ejemplo, un informe cada mañana). Trabajan entonces con los permisos de la persona que creó la tarea y solo con los permisos fijos del agente. Cada ejecución usa el modelo de lenguaje como una respuesta en el chat.' },
+		fr: { ag_aufgaben: 'Tâches récurrentes', ag_aufgaben_max: 'Tâches par compte', ag_aufgaben_aus: 'Désactivées',
+			ag_aufgaben_hinweis: "Les agents font une tâche à l'heure choisie, au plus une fois par jour (par exemple un rapport chaque matin). Ils travaillent alors avec les droits de la personne qui a créé la tâche, et seulement avec les droits fixes de l'agent. Chaque exécution utilise le modèle de langage comme une réponse dans le chat." }
+	};
+	Object.keys(TEXTE_AUFGABEN).forEach(function (l) { Object.keys(TEXTE_AUFGABEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AUFGABEN[l][k]; }); });
 	function t(k) {
 		var tabelle = TEXTE[String(document.documentElement.lang || 'de').slice(0, 2).toLowerCase()] || TEXTE.de;
 		return tabelle[k] !== undefined ? tabelle[k] : TEXTE.de[k];
@@ -388,6 +400,17 @@
 		sucheZeile.appendChild(sucheKnopf); sucheZeile.appendChild(sucheAusgabe);
 		box.appendChild(sucheZeile);
 
+		// Wiederkehrende Aufgaben (0.11.0)
+		box.appendChild(el('h3', 'hs-verw-abschnitt hs-verw-abstand', t('ag_aufgaben')));
+		box.appendChild(el('p', 'settings-hint', t('ag_aufgaben_hinweis')));
+		var aufgabenWahl = el('select');
+		[0, 3, 5, 10].forEach(function (n) { var o = el('option', '', n === 0 ? t('ag_aufgaben_aus') : String(n)); o.value = String(n); aufgabenWahl.appendChild(o); });
+		feld(t('ag_aufgaben_max'), aufgabenWahl);
+		var aufgabenAusgabe = el('span', 'hs-verw-ausgabe'); aufgabenAusgabe.setAttribute('role', 'status');
+		var aufgabenZeile = el('div', 'hs-verw-knoepfe');
+		aufgabenZeile.appendChild(aufgabenAusgabe);
+		box.appendChild(aufgabenZeile);
+
 		// Vorgefertigte Agenten
 		box.appendChild(el('h3', 'hs-verw-abschnitt hs-verw-abstand', t('ag_vorgefertigt')));
 		box.appendChild(el('p', 'settings-hint', t('ag_vorgefertigt_hinweis')));
@@ -441,6 +464,7 @@
 			teilen.box.checked = !!d.teilen;
 			internetWahl.value = d.internet || 'aus';
 			strengWahl.value = d.streng || 'alle';
+			aufgabenWahl.value = String(d.aufgabenMax === undefined ? 5 : d.aufgabenMax);
 			wListe.textContent = '';
 			werkzeugHaken = {};
 			d.werkzeuge.forEach(function (w) {
@@ -502,7 +526,7 @@
 		function alles() {
 			return { url: url.value.trim(), key: key.value, modell: modell.value.trim(), denken: denken.value, eigene: eigene.box.checked, teilen: teilen.box.checked,
 				werkzeugeEigene: Object.keys(werkzeugHaken).filter(function (g) { return werkzeugHaken[g].checked; }),
-				internet: internetWahl.value, sucheUrl: sucheUrl.value.trim(), streng: strengWahl.value };
+				internet: internetWahl.value, sucheUrl: sucheUrl.value.trim(), streng: strengWahl.value, aufgabenMax: parseInt(aufgabenWahl.value, 10) };
 		}
 		function senden(ziel) {
 			return fetch(adresse('/apps/heimstart/agenten/verwaltung'), { method: 'POST', credentials: 'same-origin', headers: kopf(), body: JSON.stringify(alles()) })
@@ -514,6 +538,7 @@
 		internetWahl.addEventListener('change', regelnSpeichern);
 		sucheKnopf.addEventListener('click', function () { senden(sucheAusgabe); });
 		strengWahl.addEventListener('change', function () { senden(sucheAusgabe); });
+		aufgabenWahl.addEventListener('change', function () { senden(aufgabenAusgabe); });
 		teilen.box.addEventListener('change', regelnSpeichern);
 		speichernKnopf.addEventListener('click', function () { senden(ausgabe); });
 		pruefKnopf.addEventListener('click', function () {

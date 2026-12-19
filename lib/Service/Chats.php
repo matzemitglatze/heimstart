@@ -25,10 +25,10 @@ class Chats {
 	) {
 	}
 
-	/** @return list<array{id: int, titel: string, erstellt: int, aktiv: int, archiviert: bool, agent: int|null}> */
+	/** @return list<array{id: int, titel: string, erstellt: int, aktiv: int, archiviert: bool, agent: int|null, ungelesen: bool}> */
 	public function liste(string $uid): array {
 		$qb = $this->db->getQueryBuilder();
-		$qb->select('id', 'titel', 'erstellt', 'aktiv_seit', 'archiviert', 'agent')
+		$qb->select('id', 'titel', 'erstellt', 'aktiv_seit', 'archiviert', 'agent', 'ungelesen')
 			->from('hs_chats')
 			->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
 			->orderBy('aktiv_seit', 'DESC')
@@ -43,10 +43,33 @@ class Chats {
 			'aktiv' => (int)$z['aktiv_seit'],
 			'archiviert' => (int)$z['archiviert'] === 1,
 			'agent' => isset($z['agent']) ? (int)$z['agent'] : null,
+			'ungelesen' => (int)($z['ungelesen'] ?? 0) === 1,
 		], $zeilen);
 	}
 
-	/** @return array{id: int, uid: string, titel: string, sitzung: string, erstellt: int, aktiv: int, archiviert: bool, kontext_stand: string, agent: int|null}|null */
+	/** Wie viele Gespräche haben ein neues Ergebnis einer Aufgabe, das die Person noch nicht gesehen hat? (0.11.0) */
+	public function anzahlUngelesen(string $uid): int {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select($qb->func()->count('*', 'n'))->from('hs_chats')
+			->where($qb->expr()->eq('uid', $qb->createNamedParameter($uid)))
+			->andWhere($qb->expr()->eq('ungelesen', $qb->createNamedParameter(1, IQueryBuilder::PARAM_INT)));
+		$e = $qb->executeQuery();
+		$n = (int)$e->fetchOne();
+		$e->closeCursor();
+		return $n;
+	}
+
+	/** @return bool war es vorher anders? */
+	public function ungelesenSetzen(int $id, bool $an): bool {
+		$qb = $this->db->getQueryBuilder();
+		$qb->update('hs_chats')
+			->set('ungelesen', $qb->createNamedParameter($an ? 1 : 0, IQueryBuilder::PARAM_INT))
+			->where($qb->expr()->eq('id', $qb->createNamedParameter($id, IQueryBuilder::PARAM_INT)))
+			->andWhere($qb->expr()->eq('ungelesen', $qb->createNamedParameter($an ? 0 : 1, IQueryBuilder::PARAM_INT)));
+		return $qb->executeStatement() > 0;
+	}
+
+	/** @return array{id: int, uid: string, titel: string, sitzung: string, erstellt: int, aktiv: int, archiviert: bool, kontext_stand: string, agent: int|null, ungelesen: bool}|null */
 	public function holen(string $uid, int $id): ?array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')->from('hs_chats')
@@ -68,6 +91,7 @@ class Chats {
 			'archiviert' => (int)$z['archiviert'] === 1,
 			'kontext_stand' => (string)($z['kontext_stand'] ?? ''),
 			'agent' => isset($z['agent']) ? (int)$z['agent'] : null,
+			'ungelesen' => (int)($z['ungelesen'] ?? 0) === 1,
 		];
 	}
 
@@ -236,10 +260,12 @@ class Chats {
 
 	/**
 	 * Alte Gespräche löschen: nicht archivierte nach $aktivTage ohne Nachricht, archivierte nach $archivTage. 0 Tage = nie.
+	 * Gespräche, in die eine wiederkehrende Aufgabe schreibt ($behalten), bleiben (0.11.0): Eine monatliche Aufgabe fände sonst ihr Gespräch nicht mehr.
 	 *
+	 * @param list<int> $behalten
 	 * @return int Anzahl gelöschter Gespräche
 	 */
-	public function aufraeumen(int $aktivTage, int $archivTage): int {
+	public function aufraeumen(int $aktivTage, int $archivTage, array $behalten = []): int {
 		$jetzt = $this->zeit->getTime();
 		$gesamt = 0;
 		foreach ([[0, $aktivTage], [1, $archivTage]] as [$archiviert, $tage]) {
@@ -252,6 +278,9 @@ class Chats {
 					->where($qb->expr()->eq('archiviert', $qb->createNamedParameter($archiviert, IQueryBuilder::PARAM_INT)))
 					->andWhere($qb->expr()->lt('aktiv_seit', $qb->createNamedParameter($jetzt - $tage * 86400, IQueryBuilder::PARAM_INT)))
 					->setMaxResults(200);
+				if ($behalten !== []) {
+					$qb->andWhere($qb->expr()->notIn('id', $qb->createNamedParameter(array_slice($behalten, 0, 1000), IQueryBuilder::PARAM_INT_ARRAY)));
+				}
 				$ergebnis = $qb->executeQuery();
 				$ids = array_map('intval', $ergebnis->fetchFirstColumn());
 				$ergebnis->closeCursor();

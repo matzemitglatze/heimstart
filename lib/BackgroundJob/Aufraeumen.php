@@ -6,6 +6,7 @@ namespace OCA\Heimstart\BackgroundJob;
 
 use OCA\Heimstart\AppInfo\Application;
 use OCA\Heimstart\Service\Aenderungen;
+use OCA\Heimstart\Service\Aufgaben;
 use OCA\Heimstart\Service\Chats;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJob;
@@ -17,12 +18,14 @@ use Psr\Log\LoggerInterface;
  * Löscht alte KI-Gespräche, damit sich kein Datenmüll anstaut (17.12.2026, Matthias): einmal am Tag. Nicht archivierte Gespräche
  * nach `chat_tage_aktiv` Tagen ohne neue Nachricht (Vorgabe 30), archivierte nach `chat_tage_archiv` Tagen (Vorgabe 90); 0 = nie.
  * Seit 0.10.0 auch die Kopien für „Rückgängig“ bei Dateiänderungen der Agenten nach 7 Tagen (die Versionen der Datei bleiben).
+ * Seit 0.11.0 bleiben Gespräche, in die eine wiederkehrende Aufgabe schreibt.
  */
 class Aufraeumen extends TimedJob {
 	public function __construct(
 		ITimeFactory $zeit,
 		private Chats $chats,
 		private Aenderungen $aenderungen,
+		private Aufgaben $aufgaben,
 		private IAppConfig $config,
 		private LoggerInterface $logger,
 	) {
@@ -34,7 +37,7 @@ class Aufraeumen extends TimedJob {
 	protected function run($argument): void {
 		$aktiv = $this->config->getValueInt(Application::APP_ID, 'chat_tage_aktiv', 30);
 		$archiv = $this->config->getValueInt(Application::APP_ID, 'chat_tage_archiv', 90);
-		$n = $this->chats->aufraeumen($aktiv, $archiv);
+		$n = $this->chats->aufraeumen($aktiv, $archiv, $this->aufgaben->chatIds());
 		if ($n > 0) {
 			$this->logger->info('heimstart: ' . $n . ' alte KI-Gespräche gelöscht');
 		}

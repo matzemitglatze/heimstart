@@ -17,7 +17,10 @@ use OCP\IDBConnection;
  * - **Änderung** (art 'aenderung'): Vorschlag, eine bestehende Datei zu ändern (Aenderungen.php). Übernehmen schreibt sie, Rückgängig stellt
  *   den alten Stand wieder her.
  *
- * Status: offen → erlaubt | abgelehnt (Recht), uebernommen | verworfen | veraltet (Änderung), uebernommen → rueckgaengig.
+ * - **Aufgabe** (art 'aufgabe', seit 0.11.0): Vorschlag einer wiederkehrenden Aufgabe (Titel, Text, Rhythmus, Zeit). „Anlegen“ legt sie an.
+ *
+ * Status: offen → erlaubt | abgelehnt (Recht), uebernommen | verworfen | veraltet (Änderung), uebernommen → rueckgaengig,
+ * angelegt | abgelehnt | veraltet (Aufgabe).
  * Offene Anfragen verfallen nach 24 Stunden (abgelaufen, nur in der Anzeige).
  */
 class Anfragen {
@@ -141,6 +144,9 @@ class Anfragen {
 			$zeigen = ['id' => $a['id'], 'art' => $a['art'], 'status' => $a['status'], 'umfang' => $a['umfang'], 'agent' => $a['agent']];
 			if ($a['art'] === 'recht') {
 				$zeigen += ['recht' => (string)($i['recht'] ?? ''), 'grund' => (string)($i['grund'] ?? ''), 'immer' => !empty($i['immer'])];
+			} elseif ($a['art'] === 'aufgabe') {
+				$zeigen += ['aufgabe' => ['titel' => (string)($i['titel'] ?? ''), 'text' => (string)($i['text'] ?? ''), 'rhythmus' => (string)($i['rhythmus'] ?? ''),
+					'tag' => (int)($i['tag'] ?? 0), 'zeit' => (string)($i['zeit'] ?? ''), 'id' => (int)($i['aufgabe'] ?? 0)]];
 			} else {
 				$zeigen += ['datei' => ['id' => (int)($i['datei'] ?? 0), 'name' => (string)($i['name'] ?? ''), 'pfad' => (string)($i['pfad'] ?? ''), 'link' => (string)($i['link'] ?? '')],
 					'dateiart' => (string)($i['art'] ?? ''), 'vorschau' => $i['vorschau'] ?? null, 'zusammenfassung' => (string)($i['zusammenfassung'] ?? '')];

@@ -10,6 +10,8 @@ use OCA\Heimstart\Service\Agenten;
 use OCA\Heimstart\Service\Agentenlauf;
 use OCA\Heimstart\Service\Anfragen;
 use OCA\Heimstart\Service\Assistent;
+use OCA\Heimstart\Service\Aufgaben;
+use OCA\Heimstart\Service\Aufgabenlauf;
 use OCA\Heimstart\Service\Chats;
 use OCA\Heimstart\Service\Kontext;
 use OCA\Heimstart\Service\Netz;
@@ -39,6 +41,9 @@ use Psr\Log\LoggerInterface;
  * (urls), ob sie Daten aus der Cloud gelesen hat (privat) und ob sie im Netz war (netz). Daraus entstehen für spätere Antworten die
  * bekannten Adressen und der strenge Schutz (Agentenlauf). Antworten mit Inhalten aus dem Netz bekommt der Assistent (OpenClaw, mit den
  * meisten Werkzeugen) nicht weitergereicht, nur einen Hinweis.
+ *
+ * Seit 0.11.0 (19.12.2026): Gespräche wiederkehrender Aufgaben. Neue Ergebnisse markieren das Gespräch als ungelesen (Punkt am Chat-Symbol);
+ * Öffnen nimmt die Markierung und die Benachrichtigung weg. Schlägt ein Agent eine Aufgabe vor (Anfrage art 'aufgabe'), legt „Anlegen“ sie an.
  */
 class ChatController extends Controller {
 	private const MAX_TEXT = 8000;
@@ -62,6 +67,8 @@ class ChatController extends Controller {
 		private LoggerInterface $logger,
 		private Anfragen $anfragen,
 		private Aenderungen $aenderungen,
+		private Aufgaben $aufgaben,
+		private Aufgabenlauf $aufgabenlauf,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -85,7 +92,17 @@ class ChatController extends Controller {
 	/** @return array<string, mixed> */
 	private function meta(array $chat): array {
 		return ['id' => $chat['id'], 'titel' => $chat['titel'], 'erstellt' => $chat['erstellt'], 'aktiv' => $chat['aktiv'], 'archiviert' => $chat['archiviert'],
-			'agent' => $chat['agent'] ?? null];
+			'agent' => $chat['agent'] ?? null, 'aufgabe' => $this->aufgabeZu($chat)];
+	}
+
+	/** Schreibt eine wiederkehrende Aufgabe in dieses Gespräch? (Zeile oben im Gespräch) */
+	private function aufgabeZu(array $chat): ?array {
+		foreach ($this->aufgaben->liste($chat['uid'] ?? (string)$this->uid()) as $a) {
+			if ($a['chat'] === $chat['id']) {
+				return ['id' => $a['id'], 'titel' => $a['titel'], 'rhythmus' => $a['rhythmus'], 'tag' => $a['tag'], 'zeit' => $a['zeit'], 'aktiv' => $a['aktiv'], 'naechster' => $a['naechster']];
+			}
+		}
+		return null;
 	}
 
 	#[NoAdminRequired]
@@ -94,7 +111,15 @@ class ChatController extends Controller {
 		if ($uid === null) {
 			return new DataResponse(['fehler' => 'nicht_angemeldet'], Http::STATUS_UNAUTHORIZED);
 		}
-		return new DataResponse(['chats' => $this->chats->liste($uid)]);
+		// Gespräche wiederkehrender Aufgaben bekommen in der Liste ein eigenes Zeichen
+		$vonAufgaben = [];
+		foreach ($this->aufgaben->liste($uid) as $a) {
+			if ($a['chat'] !== null) {
+				$vonAufgaben[$a['chat']] = true;
+			}
+		}
+		$chats = array_map(static fn (array $c): array => $c + ['aufgabe' => isset($vonAufgaben[$c['id']])], $this->chats->liste($uid));
+		return new DataResponse(['chats' => $chats, 'ungelesen' => count(array_filter($chats, static fn (array $c): bool => $c['ungelesen']))]);
 	}
 
 	/** Neues Gespräch, auf Wunsch gleich mit einem bestimmten Agenten */
@@ -119,7 +144,11 @@ class ChatController extends Controller {
 			return new DataResponse(['fehler' => 'nicht_gefunden'], Http::STATUS_NOT_FOUND);
 		}
 		$this->chats->antwortLaeuft($id);   // hängende Antworten als gescheitert markieren
-		return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)]);
+		if ($chat['ungelesen']) {
+			$this->chats->ungelesenSetzen($id, false);
+			$this->aufgabenlauf->gesehen((string)$uid, $id);
+		}
+		return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id), 'ungelesen' => $this->chats->anzahlUngelesen((string)$uid)]);
 	}
 
 	/** Mit welchem Agenten das Gespräch weitergeht (Auswahl oben im Fenster) */
@@ -252,6 +281,9 @@ class ChatController extends Controller {
 		if ($a['status'] !== 'offen') {
 			return new DataResponse(['fehler' => $a['status'] === 'abgelaufen' ? 'abgelaufen' : 'entschieden', 'chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)], Http::STATUS_CONFLICT);
 		}
+		if ($a['art'] === 'aufgabe') {
+			return $this->aufgabeEntscheiden($uid, $chat, $a, $entscheidung);
+		}
 		if ($a['art'] === 'aenderung') {
 			if ($entscheidung === 'verwerfen') {
 				$this->anfragen->setzen($aid, 'offen', 'verworfen');
@@ -316,6 +348,31 @@ class ChatController extends Controller {
 		$this->antwortenLassen($uid, $chat, [$agent], $platzhalter, $vorher, $namen, $text, $original, null, null);
 		$chat = $this->chats->holen($uid, $id);
 		return new DataResponse(['chat' => $chat ? $this->meta($chat) : null, 'nachrichten' => $this->nachrichten($id)]);
+	}
+
+	/**
+	 * Vorschlag einer wiederkehrenden Aufgabe (0.11.0): 'anlegen' legt sie mit dem vorschlagenden Agenten an (eigenes Gespräch), 'nein' lehnt ab.
+	 * Fehler: grenze (schon so viele Aufgaben, wie erlaubt), aus (Administrator hat Aufgaben abgeschaltet), agent (Agent nicht mehr da).
+	 */
+	private function aufgabeEntscheiden(string $uid, array $chat, array $a, string $entscheidung): DataResponse {
+		$id = $chat['id'];
+		if ($entscheidung === 'nein') {
+			$this->anfragen->setzen($a['id'], 'offen', 'abgelehnt');
+			return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)]);
+		}
+		if ($entscheidung !== 'anlegen') {
+			return new DataResponse(['fehler' => 'entscheidung'], Http::STATUS_BAD_REQUEST);
+		}
+		$agent = $this->agenten->fuer($uid, $a['agent']);
+		$ergebnis = $agent === null ? 'agent' : $this->aufgabenlauf->anlegen($uid, $agent, $a['inhalt'], !empty($a['inhalt']['privat']));
+		if (is_string($ergebnis)) {
+			if (!in_array($ergebnis, ['grenze', 'aus'], true)) {
+				$this->anfragen->setzen($a['id'], 'offen', 'veraltet');
+			}
+			return new DataResponse(['fehler' => $ergebnis, 'chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id)], Http::STATUS_CONFLICT);
+		}
+		$this->anfragen->setzen($a['id'], 'offen', 'angelegt', null, $a['inhalt'] + ['aufgabe' => $ergebnis]);
+		return new DataResponse(['chat' => $this->meta($chat), 'nachrichten' => $this->nachrichten($id), 'aufgabe' => $ergebnis]);
 	}
 
 	/** Eine übernommene Änderung zurücknehmen (alter Stand der Datei, solange sie seitdem niemand geändert hat) */

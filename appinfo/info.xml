@@ -3,8 +3,8 @@
 	<id>heimstart</id>
 	<name>Heimstart</name>
 	<summary>Ruhige Startseite: Chat-Leiste zum Assistenten in der Mitte, darunter die Apps wie auf dem iPhone</summary>
-	<description>Ersetzt die Dashboard-Kacheln durch eine ruhige Startseite im Stil von somethingwithai.net: Begrüßung, Chat-Leiste zum Assistenten (Talk) in der Mitte, darunter die Apps. Die Symbole verhalten sich wie auf dem iPhone (Wackeln, Gruppen, Öffnen mit Zoom); freigegebene Apps aus dem App-Store lassen sich direkt laden. Dazu ein KI-Chat in der Kopfleiste mit Gesprächen, Archiv und der offenen Datei als Kontext, mit vorgefertigten und eigenen Agenten, die man mit @ ins Gespräch holt; ihre Werkzeuge arbeiten nur mit den Rechten der Person, die fragt. Agenten entstehen Schritt für Schritt, fragen im Gespräch nach fehlenden Rechten, schlagen Änderungen an Dateien zur Bestätigung vor und lesen auf Wunsch im Internet; ein ?-Knopf erklärt jedes Recht. Bringt die Schrift Quicksand mit (OFL).</description>
-	<version>0.10.1</version>
+	<description>Ersetzt die Dashboard-Kacheln durch eine ruhige Startseite im Stil von somethingwithai.net: Begrüßung, Chat-Leiste zum Assistenten (Talk) in der Mitte, darunter die Apps. Die Symbole verhalten sich wie auf dem iPhone (Wackeln, Gruppen, Öffnen mit Zoom); freigegebene Apps aus dem App-Store lassen sich direkt laden. Dazu ein KI-Chat in der Kopfleiste mit Gesprächen, Archiv und der offenen Datei als Kontext, mit vorgefertigten und eigenen Agenten, die man mit @ ins Gespräch holt; ihre Werkzeuge arbeiten nur mit den Rechten der Person, die fragt. Agenten entstehen Schritt für Schritt, fragen im Gespräch nach fehlenden Rechten, schlagen Änderungen an Dateien zur Bestätigung vor und lesen auf Wunsch im Internet; ein ?-Knopf erklärt jedes Recht. Wiederkehrende Aufgaben (zum Beispiel jeden Morgen ein Bericht) erledigen Agenten zur eingestellten Zeit; das Ergebnis steht im Chat. Bringt die Schrift Quicksand mit (OFL).</description>
+	<version>0.11.0</version>
 	<licence>agpl</licence>
 	<author homepage="https://www.somethingwithai.net">somethingwithai.net</author>
 	<namespace>Heimstart</namespace>
@@ -17,6 +17,7 @@
 	</dependencies>
 	<background-jobs>
 		<job>OCA\Heimstart\BackgroundJob\Aufraeumen</job>
+		<job>OCA\Heimstart\BackgroundJob\Aufgaben</job>
 	</background-jobs>
 	<commands>
 		<command>OCA\Heimstart\Command\AgentenVorlagen</command>

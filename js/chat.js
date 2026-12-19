@@ -9,6 +9,11 @@
  * Agenten des Administrators, eigene oder mit einem geteilte. Mit @Name holt man einen weiteren Agenten ins Gespräch; es antwortet nur,
  * wer genannt ist, und Agenten antworten nie aufeinander. Eigene Agenten legt man im Fenster an (agenteditor.js).
  * Die Seite lädt dieses Skript nur, wenn der Assistent oder das Sprachmodell der Agenten eingerichtet ist (Listener); sonst bleibt die Glocke.
+ *
+ * Wiederkehrende Aufgaben (0.11.0, 19.12.2026): eigene Ansichten „Aufgaben“ (Liste) und „Aufgabe“ (Formular, aufgaben.js), erreichbar über
+ * die Liste der Gespräche und die Zeile oben in einem Aufgaben-Gespräch. Schlägt ein Agent eine Aufgabe vor, erscheint eine Karte zum
+ * Anlegen. Neue Ergebnisse zeigt ein Punkt am Chat-Symbol (die Glocke ist ja ausgeblendet); der Link einer Benachrichtigung (#hs-chat-<id>)
+ * öffnet das Gespräch.
  */
 (function () {
 	'use strict';
@@ -141,6 +146,30 @@
 			spur_datei_aendern: 'a proposé une modification', spur_recht_anfragen: 'a demandé une autorisation', spur_web_suchen: 'a cherché sur internet', spur_seite_lesen: 'a lu une page web' }
 	};
 	Object.keys(TEXTE_ANFRAGEN).forEach(function (l) { Object.keys(TEXTE_ANFRAGEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_ANFRAGEN[l][k]; }); });
+	// Neu in 0.11.0: wiederkehrende Aufgaben (Karte, Zeile im Gespräch, Eintrag in der Liste)
+	var TEXTE_AUFGABEN = {
+		de: { aufgaben_eintrag: 'Wiederkehrende Aufgaben', aufgabe_tag: 'Wiederkehrende Aufgabe', ka_titel: '{a} schlägt eine wiederkehrende Aufgabe vor',
+			ka_anlegen: 'Aufgabe anlegen', ka_nein: 'Nein danke', st_angelegt: 'Angelegt. Die Ergebnisse kommen in ein eigenes Gespräch.', ka_ansehen: 'Aufgaben ansehen',
+			f_grenze: 'Mehr Aufgaben gehen nicht. Lösche zuerst eine unter „Wiederkehrende Aufgaben“.', f_aus: 'Wiederkehrende Aufgaben sind ausgeschaltet.',
+			f_agent: 'Diesen Agenten gibt es nicht mehr.', spur_aufgabe_vorschlagen: 'Aufgabe vorgeschlagen', neues_ergebnis: 'Neues Ergebnis',
+			mehr: 'Ganzen Text zeigen', weniger: 'Weniger zeigen' },
+		en: { aufgaben_eintrag: 'Recurring tasks', aufgabe_tag: 'Recurring task', ka_titel: '{a} suggests a recurring task',
+			ka_anlegen: 'Create task', ka_nein: 'No thanks', st_angelegt: 'Created. The results go into a conversation of their own.', ka_ansehen: 'View tasks',
+			f_grenze: 'No more tasks possible. Delete one under “Recurring tasks” first.', f_aus: 'Recurring tasks are switched off.',
+			f_agent: 'This agent no longer exists.', spur_aufgabe_vorschlagen: 'suggested a task', neues_ergebnis: 'New result',
+			mehr: 'Show full text', weniger: 'Show less' },
+		es: { aufgaben_eintrag: 'Tareas periódicas', aufgabe_tag: 'Tarea periódica', ka_titel: '{a} propone una tarea periódica',
+			ka_anlegen: 'Crear tarea', ka_nein: 'No, gracias', st_angelegt: 'Creada. Los resultados van a una conversación propia.', ka_ansehen: 'Ver tareas',
+			f_grenze: 'No caben más tareas. Elimina primero una en «Tareas periódicas».', f_aus: 'Las tareas periódicas están desactivadas.',
+			f_agent: 'Este agente ya no existe.', spur_aufgabe_vorschlagen: 'propuso una tarea', neues_ergebnis: 'Resultado nuevo',
+			mehr: 'Ver todo el texto', weniger: 'Ver menos' },
+		fr: { aufgaben_eintrag: 'Tâches récurrentes', aufgabe_tag: 'Tâche récurrente', ka_titel: '{a} propose une tâche récurrente',
+			ka_anlegen: 'Créer la tâche', ka_nein: 'Non merci', st_angelegt: 'Créée. Les résultats vont dans une conversation à part.', ka_ansehen: 'Voir les tâches',
+			f_grenze: "Plus de tâche possible. Supprime-en d'abord une sous « Tâches récurrentes ».", f_aus: 'Les tâches récurrentes sont désactivées.',
+			f_agent: "Cet agent n'existe plus.", spur_aufgabe_vorschlagen: 'a proposé une tâche', neues_ergebnis: 'Nouveau résultat',
+			mehr: 'Voir tout le texte', weniger: 'Voir moins' }
+	};
+	Object.keys(TEXTE_AUFGABEN).forEach(function (l) { Object.keys(TEXTE_AUFGABEN[l]).forEach(function (k) { TEXTE[l][k] = TEXTE_AUFGABEN[l][k]; }); });
 	// Heißt der Assistent nur so (Vorgabe der Mandanten), braucht der Satz einen Artikel („Schreib dem Assistenten …“); ein Name bleibt
 	var TEXTE_ROLLE = {
 		de: { schreib: 'Schreib dem Assistenten …', denkt: 'Der Assistent denkt nach …', arbeitet: 'Der Assistent arbeitet daran … das kann eine Weile dauern' },
@@ -227,6 +256,10 @@
 		runter: 'M7 9.5l5 5 5-5-1.4-1.4L12 11.7 8.4 8.1 7 9.5z',
 		haken: 'M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7l-9.2 9.2z',
 		info: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 7h2v6h-2v-6zm0-4h2v2h-2V7z',
+		abspielen: 'M8 5.1v13.8a.8.8 0 0 0 1.2.7l10.5-6.9a.8.8 0 0 0 0-1.4L9.2 4.4A.8.8 0 0 0 8 5.1z',
+		pause: 'M7 5h3.5v14H7V5zm6.5 0H17v14h-3.5V5z',
+		weiter: 'M12 4a8 8 0 1 1-7.4 5H7a6 6 0 1 0 5-3v2.5L8 5l4-3.5V4z',
+		uhr: 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm-1 3h2v4.6l3.2 3.2-1.4 1.4L11 12.4V7z',
 		zahnrad: 'M10.3 2h3.4l.5 2.6 1.6.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.6 2.4.5v3.4l-2.6.5-.7 1.6 1.5 2.2-2.4 2.4-2.2-1.5-1.6.7-.5 2.6h-3.4l-.5-2.6-1.6-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.6L2 13.7v-3.4l2.6-.5.7-1.6-1.5-2.2 2.4-2.4 2.2 1.5 1.6-.7.3-2.4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'
 	};
 
@@ -269,7 +302,8 @@
 					return;
 				}
 				if ((m = /^\s*[-*•]\s+(.*)$/.exec(z))) { absatzZu(); if (liste !== 'ul') { listeZu(); html += '<ul>'; liste = 'ul'; } html += '<li>' + inline(m[1]) + '</li>'; }
-				else if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(z))) { absatzZu(); if (liste !== 'ol') { listeZu(); html += '<ol>'; liste = 'ol'; } html += '<li>' + inline(m[1]) + '</li>'; }
+				// Nummerierte Punkte mit Leerzeilen dazwischen (Berichte): die neue Liste zählt mit der Nummer des Punkts weiter, nicht wieder ab 1
+				else if ((m = /^\s*(\d+)[.)]\s+(.*)$/.exec(z))) { absatzZu(); if (liste !== 'ol') { listeZu(); var nr = parseInt(m[1], 10); html += nr > 1 ? '<ol start="' + nr + '">' : '<ol>'; liste = 'ol'; } html += '<li>' + inline(m[2]) + '</li>'; }
 				else if ((m = /^\s*#{1,6}\s+(.*)$/.exec(z))) { absatzZu(); listeZu(); html += '<p class="hs-chat-ueberschrift">' + inline(m[1]) + '</p>'; }
 				else if (/^\s*$/.test(z)) { absatzZu(); listeZu(); }
 				else { listeZu(); absatz.push(z); }
@@ -292,13 +326,16 @@
 
 	// ---------- Zustand ----------
 	var verlaufKnopfEl = null, wurzel = null, knopf = null, kopfTitel = null, verlaufBox = null, listeBox = null, kontextBox = null, eingabe = null, sendeKnopf = null, archivKnopf = null, zurueckKnopf = null, formular = null;
-	var leiste = null, agentKnopf = null, agentenBox = null, editorBox = null, detailsBox = null, atBox = null;
+	var leiste = null, agentKnopf = null, agentenBox = null, editorBox = null, detailsBox = null, atBox = null, aufgabenBox = null, aufgabeBox = null;
+	// Wiederkehrende Aufgaben (0.11.0): Liste vom Server, welche gerade im Formular ist, wohin „Zurück“ aus der Liste führt
+	var AU = { liste: [], max: 0, geladen: false, bearbeitet: null, zurueck: 'liste' };
+	var ungelesen = ZUSTAND.ungelesen || 0;
 	var detailsAgent = null;                                  // Agent in der Ansicht „Was darf dieser Agent?“
 	var kartenMeldung = {};                                   // Anfrage-ID -> Fehlermeldung auf der Karte
 	var offen = false, ansicht = 'chat';
 	var aktuell = { id: null, titel: '', nachrichten: [], agent: null };   // das gezeigte Gespräch (id null: neu, noch nicht angelegt)
 	// Agenten (GET /agenten): Liste, Vorgabe, was das Konto darf. gewaehlt: Agent für das nächste neue Gespräch
-	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '', admin: false, internet: 'aus', suche: false };
+	var AG = { geladen: false, laedt: null, liste: [], standard: null, darfAnlegen: false, darfTeilen: false, werkzeuge: [], gruppen: [], ordner: '', admin: false, internet: 'aus', suche: false, aufgaben: 0 };
 	var gewaehlt = parseInt(lies('hsChatAgent') || '', 10);
 	if (isNaN(gewaehlt)) { gewaehlt = null; }
 	var bearbeitet = null;                                    // Agent im Formular (null: neu)
@@ -322,12 +359,21 @@
 		knopf.setAttribute('title', t('chat'));
 		knopf.setAttribute('aria-expanded', 'false');
 		knopf.appendChild(svg(PFADE.chat, true));
+		knopf.appendChild(el('span', 'hs-chat-punkt'));
 		knopf.addEventListener('click', function () { umschalten(); });
 		box.appendChild(knopf);
 		var glocke = ende.querySelector('#notifications');
 		ende.insertBefore(box, glocke || ende.firstChild);
 		document.body.classList.add('hs-chat-ersetzt');   // blendet die Glocke aus (chat.css)
+		ungelesenZeigen(ungelesen);
 		return true;
+	}
+	// Punkt am Chat-Symbol: Gespräche mit neuen Ergebnissen wiederkehrender Aufgaben (0.11.0)
+	function ungelesenZeigen(n) {
+		ungelesen = n || 0;
+		if (!knopf) { return; }
+		knopf.classList.toggle('hat-neues', ungelesen > 0);
+		knopf.setAttribute('aria-label', ungelesen > 0 ? t('chat') + ' (' + t('neues_ergebnis') + ')' : t('chat'));
 	}
 
 	// ---------- Fenster ----------
@@ -340,7 +386,7 @@
 		wurzel.style.setProperty('--hs-chat-feder', feder(0.82, 0.5));
 
 		var kopf = el('header', 'hs-chat-kopf');
-		zurueckKnopf = ikon('zurueck', t('zurueck'), function () { ansichtWechseln(unterAgenten() ? 'agenten' : 'chat'); });
+		zurueckKnopf = ikon('zurueck', t('zurueck'), function () { ansichtWechseln(zurueckZiel()); });
 		zurueckKnopf.hidden = true;
 		var verlaufKnopf = ikon('liste', t('verlauf'), function () { listeOeffnen(); });
 		verlaufKnopf.classList.add('hs-chat-verlaufknopf');
@@ -381,6 +427,12 @@
 		detailsBox = el('div', 'hs-chat-liste hs-chat-details');
 		detailsBox.hidden = true;
 		wurzel.appendChild(detailsBox);
+		aufgabenBox = el('div', 'hs-chat-liste hs-chat-aufgaben');
+		aufgabenBox.hidden = true;
+		wurzel.appendChild(aufgabenBox);
+		aufgabeBox = el('div', 'hs-chat-liste hs-chat-editor hs-chat-aufgabe');
+		aufgabeBox.hidden = true;
+		wurzel.appendChild(aufgabeBox);
 
 		formular = el('form', 'hs-chat-eingabe');
 		eingabe = el('textarea');
@@ -419,13 +471,18 @@
 			e.stopPropagation();
 			if (atOffen()) { atZu(); return; }
 			if (document.querySelector('.hs-erk') && window.HeimstartErklaerung) { window.HeimstartErklaerung.schliessen(true); return; }
-			if (ansicht !== 'chat') { ansichtWechseln(unterAgenten() ? 'agenten' : 'chat'); return; }
+			if (ansicht !== 'chat') { ansichtWechseln(zurueckZiel()); return; }
 			oeffnen(false);
 		});
 		document.body.appendChild(wurzel);
 	}
-	// Editor und Details hängen unter der Auswahl der Agenten: „Zurück“ führt dorthin
-	function unterAgenten() { return ansicht === 'editor' || ansicht === 'details'; }
+	// Editor und Details hängen unter der Auswahl der Agenten, das Formular einer Aufgabe unter der Liste der Aufgaben: „Zurück“ führt dorthin
+	function zurueckZiel() {
+		if (ansicht === 'editor' || ansicht === 'details') { return 'agenten'; }
+		if (ansicht === 'aufgabe') { return 'aufgaben'; }
+		if (ansicht === 'aufgaben') { return AU.zurueck; }
+		return 'chat';
+	}
 	function ikon(name, titel, tat) {
 		var b = el('button', 'hs-chat-ikon');
 		b.type = 'button';
@@ -477,9 +534,11 @@
 	}
 	function uebernehmen(daten) {
 		if (daten.chat) {
-			aktuell = { id: daten.chat.id, titel: daten.chat.titel || '', nachrichten: daten.nachrichten || [], archiviert: !!daten.chat.archiviert, agent: daten.chat.agent };
+			aktuell = { id: daten.chat.id, titel: daten.chat.titel || '', nachrichten: daten.nachrichten || [], archiviert: !!daten.chat.archiviert, agent: daten.chat.agent,
+				aufgabe: daten.chat.aufgabe || null };
 			spei('hsChatId', String(daten.chat.id));
 		}
+		if (typeof daten.ungelesen === 'number') { ungelesenZeigen(daten.ungelesen); }
 		wartet = aktuell.nachrichten.some(function (n) { return n.status === 'laeuft'; });
 		zeichneAlles();
 		abfrageUhr();
@@ -490,7 +549,9 @@
 		if (!wurzel) { return; }
 		kopfTitel.textContent = ansicht === 'liste' ? t('verlauf') : (ansicht === 'agenten' ? t('agenten')
 			: (ansicht === 'editor' ? window.HeimstartAgentEditor.titel(!bearbeitet)
-			: (ansicht === 'details' && detailsAgent ? (detailsAgent.id === 0 ? NAME : detailsAgent.name) : (aktuell.titel || t('neu_titel')))));
+			: (ansicht === 'aufgaben' ? t('aufgaben_eintrag')
+			: (ansicht === 'aufgabe' ? window.HeimstartAufgaben.text(AU.bearbeitet ? 'bearbeiten' : 'neu')
+			: (ansicht === 'details' && detailsAgent ? (detailsAgent.id === 0 ? NAME : detailsAgent.name) : (aktuell.titel || t('neu_titel')))))));
 		archivKnopf.hidden = ansicht !== 'chat' || !aktuell.id || !aktuell.nachrichten.length;
 		zeichneAgentKnopf();
 		archivKnopf.setAttribute('title', aktuell.archiviert ? t('herausholen') : t('archivieren'));
@@ -501,6 +562,7 @@
 		if (ansicht === 'liste') { zeichneListe(); }
 		if (ansicht === 'agenten') { zeichneAgenten(); }
 		if (ansicht === 'details') { zeichneDetails(); }
+		if (ansicht === 'aufgaben') { zeichneAufgaben(); }
 	}
 
 	function nachrichtKnoten(n) {
@@ -509,6 +571,20 @@
 			var blase = el('div', 'hs-chat-blase');
 			blase.textContent = n.text;
 			k.appendChild(blase);
+			if (n.kontext && n.kontext.aufgabe) {
+				// Der Text einer Aufgabe steht bei jedem Lauf da: eingeklappt auf drei Zeilen, ein Klick zeigt alles
+				blase.classList.add('hs-chat-blase-aufgabe');
+				blase.setAttribute('role', 'button');
+				blase.setAttribute('tabindex', '0');
+				blase.setAttribute('title', t('mehr'));
+				var klappen = function () { var auf = blase.classList.toggle('ist-offen'); blase.setAttribute('title', auf ? t('weniger') : t('mehr')); };
+				blase.addEventListener('click', klappen);
+				blase.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); klappen(); } });
+				var atag = el('div', 'hs-chat-tag');
+				atag.appendChild(svg(PFADE.uhr));
+				atag.appendChild(document.createTextNode(t('aufgabe_tag') + ' · ' + vor(n.zeit)));
+				k.appendChild(atag);
+			}
 			if (n.kontext && n.kontext.name) {
 				var tag = el('div', 'hs-chat-tag');
 				tag.appendChild(svg(PFADE.datei));
@@ -572,6 +648,14 @@
 		var unten = verlaufBox.scrollHeight - verlaufBox.scrollTop - verlaufBox.clientHeight < 80;
 		verlaufBox.hidden = ansicht !== 'chat';
 		verlaufBox.textContent = '';
+		if (aktuell.aufgabe && window.HeimstartAufgaben) {
+			var zeile = el('button', 'hs-chat-aufgabenzeile');
+			zeile.type = 'button';
+			zeile.appendChild(svg(PFADE.uhr));
+			zeile.appendChild(el('span', '', window.HeimstartAufgaben.stand(aktuell.aufgabe)));
+			zeile.addEventListener('click', function () { aufgabenOeffnen('chat'); });
+			verlaufBox.appendChild(zeile);
+		}
 		if (!aktuell.nachrichten.length) {
 			var leer = el('div', 'hs-chat-leer');
 			var ag = aktuellerAgent();
@@ -723,6 +807,8 @@
 		agentenBox.hidden = wohin !== 'agenten';
 		editorBox.hidden = wohin !== 'editor';
 		detailsBox.hidden = wohin !== 'details';
+		aufgabenBox.hidden = wohin !== 'aufgaben';
+		aufgabeBox.hidden = wohin !== 'aufgabe';
 		formular.hidden = wohin !== 'chat';
 		zurueckKnopf.hidden = wohin === 'chat';
 		verlaufKnopfEl.hidden = wohin !== 'chat';
@@ -733,7 +819,7 @@
 		if (offen) {
 			var ziel = wohin === 'chat' ? eingabe
 				: (wohin === 'agenten' ? agentenBox.querySelector('.ist-aktuell .hs-chat-zeile-haupt') || agentenBox.querySelector('button')
-				: (wohin === 'liste' || wohin === 'details' ? zurueckKnopf : null));
+				: (wohin === 'liste' || wohin === 'details' || wohin === 'aufgaben' ? zurueckKnopf : null));
 			if (ziel) { ziel.focus({ preventScroll: true }); }
 		}
 	}
@@ -741,21 +827,33 @@
 		ansichtWechseln('liste');
 		api('GET', '/chat').then(function (r) {
 			alleChats = r.status === 200 && r.daten && r.daten.chats ? r.daten.chats : [];
+			if (r.daten && typeof r.daten.ungelesen === 'number') { ungelesenZeigen(r.daten.ungelesen); }
 			zeichneListe();
 		}).catch(function () { alleChats = []; zeichneListe(); });
 	}
 	function zeichneListe() {
 		listeBox.textContent = '';
+		if (AG.aufgaben > 0) {
+			var eintrag = el('button', 'hs-chat-aufgabeneintrag');
+			eintrag.type = 'button';
+			eintrag.appendChild(svg(PFADE.uhr));
+			eintrag.appendChild(el('span', '', t('aufgaben_eintrag')));
+			eintrag.addEventListener('click', function () { aufgabenOeffnen('liste'); });
+			listeBox.appendChild(eintrag);
+		}
 		function abschnitt(titel, chats, archiviert) {
 			if (!chats.length) { return; }
 			listeBox.appendChild(el('div', 'hs-chat-abschnitt', titel));
 			chats.forEach(function (c) {
-				var zeile = el('div', 'hs-chat-zeile' + (aktuell.id === c.id ? ' ist-aktuell' : ''));
+				var zeile = el('div', 'hs-chat-zeile' + (aktuell.id === c.id ? ' ist-aktuell' : '') + (c.ungelesen ? ' ist-ungelesen' : ''));
 				var haupt = el('button', 'hs-chat-zeile-haupt');
 				haupt.type = 'button';
 				var ca = agentVon(c.agent === null || c.agent === undefined ? 0 : c.agent);
 				if (ca && AG.liste.length > 1) { haupt.appendChild(window.HeimstartAgentEditor.symbol(ca, 'klein')); }
-				haupt.appendChild(el('span', 'hs-chat-zeile-titel', c.titel || t('neu_titel')));
+				var titelEl = el('span', 'hs-chat-zeile-titel', c.titel || t('neu_titel'));
+				if (c.aufgabe) { titelEl.insertBefore(svg(PFADE.uhr), titelEl.firstChild); titelEl.classList.add('hat-uhr'); }
+				haupt.appendChild(titelEl);
+				if (c.ungelesen) { var pk = el('span', 'hs-chat-zeile-neu'); pk.setAttribute('title', t('neues_ergebnis')); pk.setAttribute('aria-label', t('neues_ergebnis')); haupt.appendChild(pk); }
 				haupt.appendChild(el('span', 'hs-chat-zeile-zeit', vor(c.aktiv)));
 				haupt.addEventListener('click', function () { ansichtWechseln('chat'); holen(c.id).then(function () { zeichneAlles(); }); });
 				zeile.appendChild(haupt);
@@ -811,7 +909,7 @@
 				var d = r.daten;
 				AG.liste = d.agenten; AG.standard = d.standard; AG.darfAnlegen = !!d.darfAnlegen; AG.darfTeilen = !!d.darfTeilen;
 				AG.werkzeuge = d.werkzeuge || []; AG.gruppen = d.gruppen || []; AG.ordner = d.ordner || '';
-				AG.admin = !!d.admin; AG.internet = d.internet || 'aus'; AG.suche = !!d.suche;
+				AG.admin = !!d.admin; AG.internet = d.internet || 'aus'; AG.suche = !!d.suche; AG.aufgaben = d.aufgaben || 0;
 				AG.geladen = true;
 				if (gewaehlt !== null && !agentVon(gewaehlt)) { gewaehlt = null; spei('hsChatAgent', null); }
 			}
@@ -1058,6 +1156,33 @@
 			} else {
 				karte.appendChild(el('div', 'hs-chat-anfrage-status', an.status === 'erlaubt' ? t(an.umfang === 'immer' ? 'st_erlaubt_immer' : 'st_erlaubt_gespraech') : t('st_' + an.status)));
 			}
+		} else if (an.art === 'aufgabe') {
+			// Vorschlag einer wiederkehrenden Aufgabe (0.11.0)
+			var au = an.aufgabe || {};
+			karte.setAttribute('aria-label', t('ka_titel').replace('{a}', wer));
+			var kopf3 = el('div', 'hs-chat-anfrage-kopf');
+			kopf3.appendChild(svg(PFADE.uhr));
+			kopf3.appendChild(el('span', 'hs-chat-anfrage-titel', t('ka_titel').replace('{a}', wer)));
+			karte.appendChild(kopf3);
+			var aName = el('div', 'hs-chat-anfrage-rechtname');
+			aName.appendChild(el('strong', '', au.titel || ''));
+			karte.appendChild(aName);
+			karte.appendChild(el('div', 'hs-chat-anfrage-wann', window.HeimstartAufgaben ? window.HeimstartAufgaben.rhythmusText(au) : (au.zeit || '')));
+			karte.appendChild(el('p', 'hs-chat-anfrage-grund hs-chat-anfrage-aufgabentext', au.text || ''));
+			if (an.status === 'offen') {
+				var k3 = el('div', 'hs-chat-anfrage-knoepfe');
+				k3.appendChild(kartenKnopf(t('ka_anlegen'), true, function (b) { entscheiden(an, 'anlegen', b); }));
+				k3.appendChild(kartenKnopf(t('ka_nein'), false, function (b) { entscheiden(an, 'nein', b); }));
+				karte.appendChild(k3);
+			} else {
+				var st3 = el('div', 'hs-chat-anfrage-status', t(an.status === 'veraltet' ? 'st_veraltet' : 'st_' + an.status));
+				if (an.status === 'angelegt') {
+					var ansehen = kartenKnopf(t('ka_ansehen'), false, function () { aufgabenOeffnen('chat'); });
+					ansehen.classList.add('hs-chat-anfrage-rueck');
+					st3.appendChild(ansehen);
+				}
+				karte.appendChild(st3);
+			}
 		} else {
 			var d = an.datei || {};
 			karte.setAttribute('aria-label', t('aend_titel').replace('{d}', d.name || ''));
@@ -1150,7 +1275,11 @@
 		}
 		api('POST', '/chat/' + id + '/anfrage/' + an.id, { entscheidung: entscheidung }).then(function (r) {
 			if (r.daten && r.daten.chat && r.daten.nachrichten) {
-				if (r.status !== 200) { kartenMeldung[an.id] = r.daten.fehler === 'nicht_erlaubt' ? t('f_nicht_erlaubt') : (r.daten.fehler === 'abgelaufen' ? t('st_abgelaufen') : t('f_entschieden')); }
+				if (r.status !== 200) {
+					var fe = r.daten.fehler;
+					kartenMeldung[an.id] = fe === 'nicht_erlaubt' ? t('f_nicht_erlaubt') : (fe === 'abgelaufen' ? t('st_abgelaufen')
+						: (fe === 'grenze' || fe === 'aus' || fe === 'agent' ? t('f_' + fe) : t('f_entschieden')));
+				} else if (an.art === 'aufgabe') { AU.geladen = false; }
 				if (aktuell.id === id) { uebernehmen(r.daten); }
 				return;
 			}
@@ -1172,6 +1301,84 @@
 			if (r.status !== 200) { kartenMeldung[an.id] = r.status === 409 ? t('f_rueck') : t('f_anfrage'); }
 			if (r.daten && r.daten.chat && r.daten.nachrichten && aktuell.id === id) { uebernehmen(r.daten); } else { holen(id); }
 		}, function () { kartenMeldung[an.id] = t('f_anfrage'); holen(id); });
+	}
+
+	// ---------- Wiederkehrende Aufgaben (0.11.0, Liste und Formular in aufgaben.js) ----------
+	function aufgabenLaden() {
+		return api('GET', '/aufgaben').then(function (r) {
+			if (r.status === 200 && r.daten) { AU.liste = r.daten.aufgaben || []; AU.max = r.daten.max || 0; AU.geladen = true; }
+		}).catch(function () { /* beim nächsten Öffnen */ });
+	}
+	// zurueck: wohin „Zurück“ aus der Liste führt ('liste' oder 'chat')
+	function aufgabenOeffnen(zurueck) {
+		AU.zurueck = zurueck || 'liste';
+		ansichtWechseln('aufgaben');
+		Promise.all([aufgabenLaden(), agentenLaden()]).then(function () { if (ansicht === 'aufgaben') { zeichneAufgaben(); } });
+	}
+	// Aufgaben erledigen nur Agenten mit Unterbau Nextcloud (der Assistent plant in OpenClaw selbst)
+	function aufgabenAgenten() { return AG.liste.filter(function (a) { return a.motor === 'nextcloud'; }); }
+	function neuZeichnen() { if (ansicht === 'aufgaben') { zeichneAufgaben(); } }
+	function zeichneAufgaben() {
+		if (!window.HeimstartAufgaben || !aufgabenBox) { return; }
+		window.HeimstartAufgaben.liste(aufgabenBox, {
+			aufgaben: AU.liste, max: AU.max || AG.aufgaben, kannAnlegen: aufgabenAgenten().length > 0,
+			agentVon: agentVon, symbol: function (a) { return window.HeimstartAgentEditor.symbol(a, 'mittel'); }, ikon: zeilenIkon,
+			oeffnen: function (a) { ansichtWechseln('chat'); holen(a.chat).then(function () { zeichneAlles(); }); },
+			bearbeiten: aufgabeBearbeiten,
+			jetzt: aufgabeJetzt,
+			aktiv: function (a, an) { api('POST', '/aufgaben/' + a.id + '/aktiv', { an: an }).then(aufgabenLaden).then(neuZeichnen); },
+			loeschen: function (a) {
+				api('DELETE', '/aufgaben/' + a.id).then(function () {
+					if (aktuell.aufgabe && aktuell.aufgabe.id === a.id) { aktuell.aufgabe = null; }
+					return aufgabenLaden();
+				}).then(neuZeichnen);
+			}
+		});
+	}
+	function aufgabeBearbeiten(a) {
+		AU.bearbeitet = a;
+		ansichtWechseln('aufgabe');
+		var ak = aktuellerAgent();
+		window.HeimstartAufgaben.formular(aufgabeBox, {
+			aufgabe: a, agenten: aufgabenAgenten(), agent: ak && ak.motor === 'nextcloud' ? ak.id : null,
+			abbrechen: function () { ansichtWechseln('aufgaben'); },
+			speichern: function (d) {
+				return api(a ? 'PUT' : 'POST', a ? '/aufgaben/' + a.id : '/aufgaben', { aufgabe: d }).then(function (r) {
+					if (r.status === 200 && r.daten && r.daten.aufgabe) {
+						if (aktuell.aufgabe && aktuell.aufgabe.id === r.daten.aufgabe.id) { aktuell.aufgabe = r.daten.aufgabe; }
+						return aufgabenLaden().then(function () { ansichtWechseln('aufgaben'); });
+					}
+					throw (r.daten && r.daten.fehler) || 'fehler';
+				});
+			}
+		});
+	}
+	// Jetzt ausführen: das Gespräch der Aufgabe zeigen, während der Agent arbeitet (der Server antwortet erst am Ende)
+	function aufgabeJetzt(a) {
+		var anfrage = api('POST', '/aufgaben/' + a.id + '/jetzt', {});
+		a.laeuft = true;
+		if (a.chat) {
+			ansichtWechseln('chat');
+			setTimeout(function () { holen(a.chat).then(function () { if (aktuell.id === a.chat && wartet) { abfrageStart(a.chat); } }); }, 900);
+		} else { neuZeichnen(); }
+		anfrage.then(function (r) {
+			var cid = r.daten && r.daten.chat;
+			aufgabenLaden().then(neuZeichnen);
+			if (cid && (aktuell.id === cid || aktuell.id === a.chat || ansicht === 'aufgaben')) {
+				if (ansicht !== 'chat') { ansichtWechseln('chat'); }
+				holen(cid);
+			}
+		}, function () { /* Verbindung weg: das Gespräch fragt selbst ab */ });
+	}
+	// Link aus einer Benachrichtigung: #hs-chat-<id> öffnet das Gespräch
+	function sprungPruefen() {
+		var m = /^#hs-chat-(\d+)$/.exec(location.hash || '');
+		if (!m) { return false; }
+		try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ohne */ }
+		var id = parseInt(m[1], 10);
+		spei('hsChatId', String(id));
+		if (offen) { ansichtWechseln('chat'); holen(id); } else { aktuell = { id: null, titel: '', nachrichten: [], agent: null }; oeffnen(true); }
+		return true;
 	}
 
 	// ---------- @-Vorschläge beim Tippen ----------
@@ -1246,6 +1453,8 @@
 		if (gestartet) { return; }
 		gestartet = true;
 		bauen();
+		window.addEventListener('hashchange', sprungPruefen);
+		if (sprungPruefen()) { return; }
 		// Nach einem Seitenwechsel offen bleiben (das Fenster zeigt dasselbe Gespräch weiter)
 		if (lies('hsChatOffen') === '1') { oeffnen(true, true); }
 	}
